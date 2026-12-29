@@ -1,0 +1,39 @@
+{
+  "articleId": "shapes-curves-and-tilings-dragon-curve",
+  "title": "Dragon Curve",
+  "domain": "Shapes, Curves and Tilings",
+  "module": "dragon",
+  "tags": ["fractal", "folding", "recursive", "geometry"],
+  "purpose": "Build the right-angle path from its paper-folding turn sequence.",
+  "source": [
+    {
+      "sentence": 1,
+      "quote": "The dragon curve is a fractal curve made by repeatedly folding a strip of paper in the same direction and then unfolding it so every crease forms a right angle."
+    },
+    {
+      "sentence": 9,
+      "quote": "After n folds the curve contains 2^n segments, all the same length, joined end to end at right angles."
+    },
+    {
+      "sentence": 15,
+      "quote": "The sequence of left and right turns follows a simple pattern."
+    },
+    {
+      "sentence": 17,
+      "quote": "After two folds the turn sequence is left, left, right."
+    }
+  ],
+  "parameters": {
+    "order": { "label": "Folds", "min": 1, "max": 14, "step": 1, "value": 8, "unit": "folds" }
+  },
+  "labels": { "trace": "Trace the folds", "construction": "Show turn sequence" },
+  "presets": [
+    { "label": "Paper start", "values": { "order": 4 } },
+    { "label": "Fine path", "values": { "order": 11 } }
+  ],
+  "experiments": [
+    "Compare the segment count after each added fold.",
+    "Read the first fifteen turns and match them to the paper-folding pattern.",
+    "Follow distant segments that approach closely without crossing."
+  ]
+}

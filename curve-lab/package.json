@@ -1,0 +1,9 @@
+{
+  "name": "alexandria-curve-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --test tests/*.test.mjs && node tests/browser-smoke.mjs"
+  }
+}

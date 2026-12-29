@@ -1,0 +1,40 @@
+{
+  "articleId": "shapes-curves-and-tilings-bezier-curve",
+  "title": "Bézier Curve",
+  "domain": "Shapes, Curves and Tilings",
+  "module": "bezier",
+  "purpose": "Move control points and inspect the de Casteljau construction at a chosen t.",
+  "tags": ["curve", "computer graphics", "control points"],
+  "source": [
+    {
+      "sentence": 1,
+      "quote": "A Bézier curve is a smooth curve defined by a small set of control points, widely used to draw the outlines of letters, car bodies and computer graphics."
+    },
+    {
+      "sentence": 4,
+      "quote": "A linear Bézier curve joins two points with a straight line."
+    },
+    {
+      "sentence": 7,
+      "quote": "The position along the curve is found by a weighted average of the control points, where the weights change smoothly from zero to one as a parameter moves from start to finish."
+    },
+    {
+      "sentence": 10,
+      "quote": "At the halfway mark, each control point contributes according to the cubic weights one-eighth, three-eighths, three-eighths and one-eighth."
+    }
+  ],
+  "parameters": {
+    "t": { "label": "Parameter t", "min": 0, "max": 1, "step": 0.01, "value": 0.45, "unit": "0–1" },
+    "pointCount": { "label": "Control points", "min": 2, "max": 6, "step": 1, "value": 4, "unit": "points" }
+  },
+  "labels": { "trace": "Trace the curve", "construction": "de Casteljau steps" },
+  "presets": [
+    { "label": "Quadratic", "values": { "pointCount": 3, "t": 0.5 } },
+    { "label": "Cubic", "values": { "pointCount": 4, "t": 0.45 } }
+  ],
+  "experiments": [
+    "Drag an inner control point and compare the curve with its control polygon.",
+    "Scrub t from zero to one and watch each interpolation level.",
+    "Add control points and see how the degree changes the whole curve."
+  ]
+}

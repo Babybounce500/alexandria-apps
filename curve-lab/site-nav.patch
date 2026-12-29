@@ -1,0 +1,19 @@
+--- a/index.html
++++ b/index.html
+@@ -31,6 +31,7 @@
+       <a href="#/" data-nav="home">Home</a>
+       <a href="#/domains" data-nav="domains">Domains</a>
+       <a href="#/stats" data-nav="stats">Statistics</a>
++      <a href="web/code/" data-nav="code">Code</a>
+       <a href="web/netz.html" data-nav="netz">Network</a>
+       <a href="#/search?q=" data-nav="search">Search</a>
+     </nav>
+@@ -54,7 +55,7 @@
+ <footer class="fuss">
+   <a class="logo" href="#/"><span>Alexandria</span></a>
+   <p>AI-written encyclopedia. All texts are AI drafts, not approved by humans. For Wikipedia-derived content see the license notes in the repository.</p>
+-  <p><a href="web/netz.html">Knowledge network</a> · <a href="web/paths.html">Learning paths</a> · <a href="web/learn.html">Learn</a> · <a href="web/cards.html">Flashcards</a> · <a href="web/changelog.html">Changelog</a> · <a href="https://babybounce500.github.io/ai-course-en-preview/" rel="noopener">AI Course</a> · Font Orbitron, SIL OFL 1.1</p>
++  <p><a href="web/netz.html">Knowledge network</a> · <a href="web/paths.html">Learning paths</a> · <a href="web/learn.html">Learn</a> · <a href="web/code/">Code</a> · <a href="web/cards.html">Flashcards</a> · <a href="web/changelog.html">Changelog</a> · <a href="https://babybounce500.github.io/ai-course-en-preview/" rel="noopener">AI Course</a> · Font Orbitron, SIL OFL 1.1</p>
+ </footer>
+ <button id="totop" class="icon" type="button" aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+ <script src="web/search.js"></script>

@@ -1,0 +1,40 @@
+--- a/web/app.js
++++ b/web/app.js
+@@ -297,6 +297,16 @@
+     narrEnded: "Narration finished"
+   };
+   var BASE = (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^/]*$/, '') : 'web/'; })();
++  var CODE_INDEX_PROMISE = null;
++  function loadCodeIndex() {
++    if (!CODE_INDEX_PROMISE) {
++      CODE_INDEX_PROMISE = fetch(BASE + 'code/index.json')
++        .then(function (r) { return r.ok ? r.json() : []; })
++        .then(function (items) { return Array.isArray(items) ? items : []; })
++        .catch(function () { return []; });
++    }
++    return CODE_INDEX_PROMISE;
++  }
+   var FILE = location.protocol === 'file:';
+   var Q_LABEL = [T.q0, T.q1, T.q2, T.q3];
+   var Q_SHORT = [T.q0s, T.q1s, T.q2s, T.q3s];
+@@ -1112,7 +1122,7 @@
+     var it = APP.byId[id]; if (!it) return notFound();
+     navSelect(it.d, id);
+     $('#main').setAttribute('aria-busy', 'true');
+-    return Promise.all([loadArticle(id), loadImages(), loadGlossary(), loadPaths()]).then(function (res) {
++    return Promise.all([loadArticle(id), loadImages(), loadGlossary(), loadPaths(), loadCodeIndex()]).then(function (res) {
+       var a = res[0]; APP.images = res[1]; APP.glossary = res[2]; APP.paths = res[3];
+       $('#main').removeAttribute('aria-busy');
+       var ctx = { linkTitle: linkTitleFor(a.d) };
+@@ -1139,6 +1149,11 @@
+       if (a.s) add(badge(T.sensitive, 'warn', T.sensTipFull));
+       if (a.v) add(badge(a.v + ' ' + T.openVerify, 'warn', T.verifyTip));
+       head.appendChild(b);
++      var codeApp = Array.isArray(res[4]) ? res[4].find(function (item) { return item.articleId === id; }) : null;
++      if (codeApp && /^apps\/[a-z0-9-]+\.html$/.test(codeApp.app || '')) {
++        head.appendChild(el('div', { class: 'knopf-reihe code-app-link' },
++          el('a', { class: 'knopf', href: BASE + 'code/' + codeApp.app, text: 'Try it: interactive app' })));
++      }
+       head.appendChild(el('div', { class: 'notice', role: 'note' }, el('span', null, el('strong', { text: T.noticeStrong }),
+         T.noticeText + (a.s ? T.noticeSens : '.'))));
+       head.appendChild(el('div', { class: 'knopf-reihe slbtn' }, el('a', { class: 'knopf', id: 'slbtn', href: '#/a/' + id + '/slides/1', title: T.slidesBtnTip }, svgIcon('<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8M12 18v3"/>'), T.readAsSlides, el('kbd', { text: 'S' }))));

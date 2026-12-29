@@ -1,0 +1,167 @@
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { inlineExports, safeTemplateReplace } from './build-utils.js';
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+const appTemplate = await readFile(path.join(root, 'app.html'), 'utf8');
+const drawingSource = await readFile(path.join(root, 'core', 'drawing.js'), 'utf8');
+const runtimeSource = await readFile(path.join(root, 'core', 'runtime.js'), 'utf8');
+const licenseText = await readFile(path.join(root, 'LICENSE'), 'utf8');
+const configDir = path.join(root, 'configs');
+const configFiles = (await readdir(configDir)).filter(file => file.endsWith('.json')).sort();
+const configs = await Promise.all(configFiles.map(async file => JSON.parse(await readFile(path.join(configDir, file), 'utf8'))));
+
+const siteRootFlag = process.argv.indexOf('--site-root');
+const siteRoot = siteRootFlag >= 0 ? path.resolve(process.argv[siteRootFlag + 1] ?? '.') : null;
+const outputDir = siteRoot ? path.join(siteRoot, 'web', 'code', 'apps') : path.join(root, 'dist');
+const galleryPath = siteRoot ? path.join(siteRoot, 'web', 'code', 'index.html') : path.join(root, '..', 'index.html');
+const indexPath = siteRoot ? path.join(siteRoot, 'web', 'code', 'index.json') : path.join(root, '..', 'code-index.json');
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[character]);
+}
+
+function safeJson(value) {
+  return JSON.stringify(value).replace(/</g, () => '\\u003c');
+}
+
+function buildIndex(items, integrated) {
+  return items.map(config => ({
+    articleId: config.articleId,
+    app: integrated ? `apps/${config.articleId}.html` : `curve-lab/dist/${config.articleId}.html`,
+    title: config.title,
+    domain: config.domain,
+    tags: config.tags ?? [],
+    purpose: config.purpose,
+  }));
+}
+
+function makeGallery(integrated, manifestName) {
+  const appPrefix = integrated ? 'apps/' : 'curve-lab/dist/';
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Interactive, source-grounded learning apps for Alexandria encyclopedia articles.">
+  <title>Alexandria Code · Curve Lab</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1320;--deep:#070d15;--panel:#111c2e;--line:#2a3d5c;--text:#dfeaff;--muted:#a3bbd9;--accent:#4fe3d0;--green:#8be04e;--focus:#ffd83d;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+    @media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f2f6fb;--deep:#e4ebf5;--panel:#fff;--line:#b9c7dc;--text:#132036;--muted:#46566f;--accent:#00756a;--green:#3f7d00;--focus:#8a5a00}}
+    *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--text)}
+    a{color:var(--accent)}:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+    .wrap{width:min(1040px,calc(100% - 2rem));margin:auto}.top{border-bottom:1px solid var(--line);background:var(--deep)}
+    .top-in{display:flex;align-items:center;justify-content:space-between;min-height:64px;gap:1rem}
+    .brand{color:var(--text);font-weight:800;letter-spacing:.08em;text-decoration:none;text-transform:uppercase}.brand b{color:var(--accent)}
+    header.main{padding:clamp(2rem,7vw,5rem) 0 2rem}.eyebrow{color:var(--accent);font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+    h1{margin:.4rem 0;color:var(--accent);font-size:clamp(2.2rem,7vw,4.5rem);line-height:1.05}header.main p{max-width:65ch;color:var(--muted)}
+    .filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.45fr);gap:.7rem;margin:1rem 0}
+    input,select{min-height:44px;padding:.6rem .75rem;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:inherit}
+    .entry-list{display:grid;gap:.75rem;padding:0 0 3rem;margin:0;list-style:none}.entry{display:flex;justify-content:space-between;align-items:center;gap:1.2rem;padding:1rem;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+    .entry h2{margin:.15rem 0 .35rem;font-size:1.15rem}.entry h2 a{text-decoration:none;color:var(--text)}.entry p{margin:.2rem 0;color:var(--muted)}
+    .micro{font-size:.68rem!important;font-weight:800;letter-spacing:.12em;color:var(--green)!important}.article{display:inline-block;margin-top:.35rem;font-size:.82rem}
+    .open{flex:none;padding:.6rem .8rem;border:1px solid var(--accent);border-radius:9px;text-decoration:none;font-weight:700}
+    .empty{padding:1rem;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}.status{min-height:1.5rem;color:var(--muted);font-size:.85rem}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    footer{padding:1rem 0 2rem;border-top:1px solid var(--line);color:var(--muted);font-size:.8rem}footer p{margin:.3rem 0}
+    @media(max-width:600px){.filters{grid-template-columns:1fr}.entry{align-items:flex-start;flex-direction:column}.open{width:100%;text-align:center}}
+  </style>
+</head>
+<body>
+  <div class="top"><div class="wrap top-in"><a class="brand" href="https://babybounce500.github.io/alexandria/"><b>A</b> Alexandria · Code</a><a href="https://babybounce500.github.io/alexandria/">Encyclopedia home</a></div></div>
+  <main class="wrap">
+    <header class="main"><p class="eyebrow">Interactive learning · Curve Lab</p><h1>Alexandria Code</h1><p>Small mathematical instruments grounded in Alexandria articles. Adjust a parameter, inspect the result, and follow each claim back to its source.</p></header>
+    <div class="filters"><label><span class="sr-only">Search apps</span><input id="search" type="search" placeholder="Search apps, topics, or tags"></label><label><span class="sr-only">Filter by domain</span><select id="domain"><option value="">All domains</option></select></label></div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <ul id="entries" class="entry-list"></ul>
+    <p id="empty" class="empty" hidden>No apps match this search.</p>
+  </main>
+  <footer><div class="wrap"><p>Article excerpts: Alexandria, CC BY-SA 4.0.</p><p>Interactive code is educational and is not professional advice.</p><p>Software: Apache-2.0.</p></div></footer>
+  <script>
+    const prefix=${JSON.stringify(appPrefix)};
+    const manifestName=${JSON.stringify(manifestName)};
+    const search=document.getElementById('search');
+    const domain=document.getElementById('domain');
+    const entries=document.getElementById('entries');
+    const status=document.getElementById('status');
+    const empty=document.getElementById('empty');
+    function el(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
+    function render(items){
+      const query=search.value.trim().toLocaleLowerCase();
+      const selectedDomain=domain.value;
+      const shown=items.filter(item=>(!selectedDomain||item.domain===selectedDomain)&&(!query||[item.title,item.domain,item.purpose,...item.tags].join(' ').toLocaleLowerCase().includes(query)));
+      entries.replaceChildren(...shown.map(item=>{
+        const li=el('li','entry');
+        const info=el('div');
+        info.append(el('p','micro',item.domain),el('h2'));
+        const heading=info.lastChild;
+        const title=el('a','',item.title);title.href=prefix+encodeURIComponent(item.articleId)+'.html';heading.append(title);
+        info.append(el('p','',item.purpose));
+        const article=el('a','article','Open the source article');article.href='https://babybounce500.github.io/alexandria/#/a/'+encodeURIComponent(item.articleId);info.append(article);
+        const open=el('a','open','Open lab');open.href=prefix+encodeURIComponent(item.articleId)+'.html';open.setAttribute('aria-label','Open '+item.title+' lab');
+        li.append(info,open);return li;
+      }));
+      empty.hidden=shown.length!==0;
+      status.textContent=shown.length+' of '+items.length+' apps';
+    }
+    fetch(manifestName).then(response=>{if(!response.ok)throw new Error('Index unavailable');return response.json();}).then(items=>{
+      const domains=[...new Set(items.map(item=>item.domain))].sort();
+      for(const value of domains){const option=el('option','',value);option.value=value;domain.append(option);}
+      search.addEventListener('input',()=>render(items));
+      domain.addEventListener('change',()=>render(items));
+      render(items);
+    }).catch(()=>{status.textContent='The app index could not be loaded.';});
+  </script>
+</body>
+</html>`;
+}
+
+await mkdir(outputDir, { recursive: true });
+for (const config of configs) {
+  if (!config.articleId || !config.source?.length || !config.module) throw new Error(`Invalid app config: ${config.title ?? 'untitled'}`);
+  const modulePath = path.join(root, 'modules', `${config.module}.js`);
+  const moduleSource = await readFile(modulePath, 'utf8');
+  const appSource = `// SPDX-License-Identifier: Apache-2.0\n${moduleSource}`;
+  const bundle = [
+    inlineExports(drawingSource),
+    inlineExports(runtimeSource),
+    inlineExports(moduleSource),
+    `const config=JSON.parse(document.getElementById('cfg').textContent);`,
+    `const source=JSON.parse(document.getElementById('module-source').textContent);`,
+    `startApp(createModule(drawingHelpers,config),config,source);`,
+  ].join('\n');
+  const html = safeTemplateReplace(
+    safeTemplateReplace(
+      safeTemplateReplace(
+        safeTemplateReplace(appTemplate, '__CONFIG__', safeJson(config)),
+        '__MODULE_SOURCE__',
+        safeJson(appSource),
+      ),
+      '__APACHE_LICENSE__',
+      safeJson(licenseText),
+    ),
+    '/*__APP_BUNDLE__*/',
+    bundle,
+  );
+  if (html.includes('__CONFIG__') || html.includes('__MODULE_SOURCE__') || html.includes('__APACHE_LICENSE__') || html.includes('/*__APP_BUNDLE__*/')) {
+    throw new Error(`Template placeholders were not replaced for ${config.articleId}`);
+  }
+  const outputPath = path.join(outputDir, `${config.articleId}.html`);
+  await writeFile(outputPath, html, 'utf8');
+  const bytes = Buffer.byteLength(html);
+  if (bytes >= 90 * 1024) throw new Error(`${config.articleId}.html exceeds 90 KB (${bytes} bytes)`);
+  console.log(`Built ${path.basename(outputPath)} (${bytes} bytes)`);
+}
+
+const indexItems = buildIndex(configs, Boolean(siteRoot));
+await mkdir(path.dirname(indexPath), { recursive: true });
+await writeFile(indexPath, `${JSON.stringify(indexItems, null, 2)}\n`, 'utf8');
+await mkdir(path.dirname(galleryPath), { recursive: true });
+await writeFile(galleryPath, makeGallery(Boolean(siteRoot), siteRoot ? 'index.json' : 'code-index.json'), 'utf8');
+console.log(`Built gallery at ${path.relative(process.cwd(), galleryPath)}`);
+console.log(`Built article-to-app index at ${path.relative(process.cwd(), indexPath)}`);

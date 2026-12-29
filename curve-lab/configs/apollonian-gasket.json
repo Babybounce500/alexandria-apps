@@ -1,0 +1,39 @@
+{
+  "articleId": "shapes-curves-and-tilings-apollonian-gasket",
+  "title": "Apollonian Gasket",
+  "domain": "Shapes, Curves and Tilings",
+  "module": "apollonian",
+  "purpose": "Fill tangent-circle gaps recursively and inspect their bends.",
+  "tags": ["fractal", "circles", "packing", "geometry"],
+  "source": [
+    {
+      "sentence": 1,
+      "quote": "An Apollonian gasket is a fractal made by repeatedly filling the gap between three mutually tangent circles with a new circle that touches all three."
+    },
+    {
+      "sentence": 11,
+      "quote": "The bend of a circle is the reciprocal of its radius, so a small circle has a large bend and a straight line has bend zero."
+    },
+    {
+      "sentence": 12,
+      "quote": "If four circles are mutually tangent, their bends satisfy Descartes' circle theorem, which relates the sum of the squares of the bends to the square of their sum."
+    },
+    {
+      "sentence": 14,
+      "quote": "A gasket beginning with bends −1, 2, 2 and 3 produces new circles with whole-number bends such as 6 and 15 at the next stages."
+    }
+  ],
+  "parameters": {
+    "depth": { "label": "Recursion depth", "min": 1, "max": 7, "step": 1, "value": 4, "unit": "generations" }
+  },
+  "labels": { "trace": "Inspect circle bends", "construction": "Show first generations" },
+  "presets": [
+    { "label": "Initial circles", "values": { "depth": 1 } },
+    { "label": "Dense packing", "values": { "depth": 6 } }
+  ],
+  "experiments": [
+    "Increase depth and compare how the new circles shrink.",
+    "Check the bend relation for a set of four tangent circles.",
+    "Follow the first added bends from the initial −1, 2, 2, 3 set."
+  ]
+}

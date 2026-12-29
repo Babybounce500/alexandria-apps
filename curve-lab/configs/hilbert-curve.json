@@ -1,0 +1,39 @@
+{
+  "articleId": "shapes-curves-and-tilings-hilbert-curve",
+  "title": "Hilbert Curve",
+  "domain": "Shapes, Curves and Tilings",
+  "module": "hilbert",
+  "tags": ["fractal", "space-filling", "recursive", "geometry"],
+  "purpose": "Step through the recursive path and see how each stage fills the grid more densely.",
+  "source": [
+    {
+      "sentence": 1,
+      "quote": "A Hilbert curve is a continuous line that passes through every point of a square without ever crossing itself."
+    },
+    {
+      "sentence": 4,
+      "quote": "The curve begins as a simple U-shaped path connecting the centres of four equal quadrants of a square."
+    },
+    {
+      "sentence": 5,
+      "quote": "At each later stage, every straight segment is replaced by a smaller copy of the whole U-shape, rotated or reflected so that the end of one copy meets the start of the next."
+    },
+    {
+      "sentence": 8,
+      "quote": "Because each stage uses four copies of the previous one, the number of visited points grows by a factor of four at every step."
+    }
+  ],
+  "parameters": {
+    "order": { "label": "Order", "min": 1, "max": 7, "step": 1, "value": 4, "unit": "stages" }
+  },
+  "labels": { "trace": "Trace visit order", "construction": "Show recursive path" },
+  "presets": [
+    { "label": "First turns", "values": { "order": 1 } },
+    { "label": "Dense square", "values": { "order": 6 } }
+  ],
+  "experiments": [
+    "Advance the order one stage at a time and count the visited grid cells.",
+    "Compare the path length with the number of turns through the grid.",
+    "Scrub the visit point and look for local continuity between neighbours."
+  ]
+}

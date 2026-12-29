@@ -1,0 +1,39 @@
+{
+  "articleId": "shapes-curves-and-tilings-cardioid",
+  "title": "Cardioid",
+  "domain": "Shapes, Curves and Tilings",
+  "module": "cardioid",
+  "tags": ["cardioid", "polar", "rolling", "geometry"],
+  "purpose": "Compare the polar curve with the point traced by equal rolling circles.",
+  "source": [
+    {
+      "sentence": 1,
+      "quote": "A cardioid is a heart-shaped plane curve traced by a point on the rim of a circle as that circle rolls around an identical fixed circle."
+    },
+    {
+      "sentence": 4,
+      "quote": "Take a fixed circle and a moving circle of exactly the same radius."
+    },
+    {
+      "sentence": 8,
+      "quote": "If the fixed circle has radius one, the curve can be written in polar coordinates as r equals two times one plus cosine theta, which places a cusp at the origin and a rounded bulge opposite it."
+    },
+    {
+      "sentence": 16,
+      "quote": "The area enclosed by a cardioid generated from a circle of radius a is six pi a squared, and its total arc length is sixteen a."
+    }
+  ],
+  "parameters": {
+    "radius": { "label": "Circle radius", "min": 0.4, "max": 1.6, "step": 0.05, "value": 0.8, "unit": "units" }
+  },
+  "labels": { "trace": "Trace the rolling point", "construction": "Equal-circle construction" },
+  "presets": [
+    { "label": "Compact", "values": { "radius": 0.55 } },
+    { "label": "Expanded", "values": { "radius": 1.25 } }
+  ],
+  "experiments": [
+    "Move the trace point around one full roll and compare both constructions.",
+    "Change the circle radius and compare the area and arc-length readouts.",
+    "Pause near the cusp and inspect how the point changes direction."
+  ]
+}

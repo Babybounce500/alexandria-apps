@@ -1,0 +1,40 @@
+{
+  "articleId": "shapes-curves-and-tilings-cycloid",
+  "title": "Cycloid",
+  "domain": "Shapes, Curves and Tilings",
+  "module": "cycloid",
+  "purpose": "Follow a point on a rolling wheel and measure one complete arch.",
+  "tags": ["rolling", "motion", "curve", "geometry"],
+  "source": [
+    {
+      "sentence": 1,
+      "quote": "A cycloid is the curve traced by a point on the rim of a circle as the circle rolls along a straight line without slipping."
+    },
+    {
+      "sentence": 6,
+      "quote": "If the wheel has radius r, one complete arch stretches horizontally by 2πr, the wheel's circumference, and reaches a peak of 2r."
+    },
+    {
+      "sentence": 17,
+      "quote": "The horizontal position is r times t minus r times sine t, and the vertical position is r minus r times cosine t."
+    },
+    {
+      "sentence": 28,
+      "quote": "The cycloid was studied by Galileo Galilei, who could not settle the area under one arch; the area is exactly three times that of the generating circle, as later proved by others, including his student Evangelista Torricelli."
+    }
+  ],
+  "parameters": {
+    "radius": { "label": "Wheel radius", "min": 0.5, "max": 3, "step": 0.1, "value": 1.4, "unit": "units" },
+    "speed": { "label": "Roll speed", "min": 0.2, "max": 1, "step": 0.05, "value": 0.45, "unit": "turns / second" }
+  },
+  "labels": { "trace": "Trace the rim point", "construction": "Rolling wheel" },
+  "presets": [
+    { "label": "Small wheel", "values": { "radius": 0.8, "speed": 0.35 } },
+    { "label": "Large wheel", "values": { "radius": 2.1, "speed": 0.5 } }
+  ],
+  "experiments": [
+    "Compare the arch width with the wheel circumference as radius changes.",
+    "Pause the wheel at the cusp, midpoint and next cusp.",
+    "Compare the computed arch area with three times the generating circle's area."
+  ]
+}

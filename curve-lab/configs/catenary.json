@@ -1,0 +1,40 @@
+{
+  "articleId": "shapes-curves-and-tilings-catenary",
+  "title": "Catenary",
+  "domain": "Shapes, Curves and Tilings",
+  "module": "catenary",
+  "tags": ["suspension", "curve", "hyperbolic", "geometry"],
+  "purpose": "Set the span and sag, then compare a hanging chain with a parabola.",
+  "source": [
+    {
+      "sentence": 1,
+      "quote": "A catenary is the curve made by a flexible chain or cable hanging freely from two fixed points under its own weight."
+    },
+    {
+      "sentence": 10,
+      "quote": "If the lowest point sits at height a above the x-axis, the curve is given by y equals a times cosh of x over a."
+    },
+    {
+      "sentence": 11,
+      "quote": "The number a controls how deep the sag is: a larger a makes the curve flatter and shallower, while a smaller a makes it hang deeper."
+    },
+    {
+      "sentence": 17,
+      "quote": "The sag at the centre is then a times the cosh of half the span divided by a, minus a, so for a fixed span a larger parameter gives a shallower sag."
+    }
+  ],
+  "parameters": {
+    "span": { "label": "Support span", "min": 4, "max": 16, "step": 0.5, "value": 10, "unit": "units" },
+    "sag": { "label": "Centre sag", "min": 0.5, "max": 4, "step": 0.1, "value": 1.7, "unit": "units" }
+  },
+  "labels": { "trace": "Trace the chain", "construction": "Compare equal sag" },
+  "presets": [
+    { "label": "Shallow chain", "values": { "span": 10, "sag": 0.8 } },
+    { "label": "Deep chain", "values": { "span": 10, "sag": 3 } }
+  ],
+  "experiments": [
+    "Hold the span fixed and increase the sag to see the fitted a value change.",
+    "Compare the catenary and parabola at the supports and midpoint.",
+    "Double the span while keeping the sag and compare the two curves."
+  ]
+}

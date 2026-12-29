@@ -1,0 +1,118 @@
+[
+  {
+    "articleId": "shapes-curves-and-tilings-apollonian-gasket",
+    "app": "curve-lab/dist/shapes-curves-and-tilings-apollonian-gasket.html",
+    "title": "Apollonian Gasket",
+    "domain": "Shapes, Curves and Tilings",
+    "tags": [
+      "fractal",
+      "circles",
+      "packing",
+      "geometry"
+    ],
+    "purpose": "Fill tangent-circle gaps recursively and inspect their bends."
+  },
+  {
+    "articleId": "shapes-curves-and-tilings-archimedean-spiral",
+    "app": "curve-lab/dist/shapes-curves-and-tilings-archimedean-spiral.html",
+    "title": "Archimedean Spiral",
+    "domain": "Shapes, Curves and Tilings",
+    "tags": [
+      "spiral",
+      "polar",
+      "growth",
+      "geometry"
+    ],
+    "purpose": "See how a steady radial increase creates equal spacing between every turn."
+  },
+  {
+    "articleId": "shapes-curves-and-tilings-bezier-curve",
+    "app": "curve-lab/dist/shapes-curves-and-tilings-bezier-curve.html",
+    "title": "Bézier Curve",
+    "domain": "Shapes, Curves and Tilings",
+    "tags": [
+      "curve",
+      "computer graphics",
+      "control points"
+    ],
+    "purpose": "Move control points and inspect the de Casteljau construction at a chosen t."
+  },
+  {
+    "articleId": "shapes-curves-and-tilings-cardioid",
+    "app": "curve-lab/dist/shapes-curves-and-tilings-cardioid.html",
+    "title": "Cardioid",
+    "domain": "Shapes, Curves and Tilings",
+    "tags": [
+      "cardioid",
+      "polar",
+      "rolling",
+      "geometry"
+    ],
+    "purpose": "Compare the polar curve with the point traced by equal rolling circles."
+  },
+  {
+    "articleId": "shapes-curves-and-tilings-catenary",
+    "app": "curve-lab/dist/shapes-curves-and-tilings-catenary.html",
+    "title": "Catenary",
+    "domain": "Shapes, Curves and Tilings",
+    "tags": [
+      "suspension",
+      "curve",
+      "hyperbolic",
+      "geometry"
+    ],
+    "purpose": "Set the span and sag, then compare a hanging chain with a parabola."
+  },
+  {
+    "articleId": "shapes-curves-and-tilings-clothoid",
+    "app": "curve-lab/dist/shapes-curves-and-tilings-clothoid.html",
+    "title": "Clothoid",
+    "domain": "Shapes, Curves and Tilings",
+    "tags": [
+      "curvature",
+      "spiral",
+      "roads",
+      "geometry"
+    ],
+    "purpose": "Watch curvature rise steadily from a straight entry into a turn."
+  },
+  {
+    "articleId": "shapes-curves-and-tilings-cycloid",
+    "app": "curve-lab/dist/shapes-curves-and-tilings-cycloid.html",
+    "title": "Cycloid",
+    "domain": "Shapes, Curves and Tilings",
+    "tags": [
+      "rolling",
+      "motion",
+      "curve",
+      "geometry"
+    ],
+    "purpose": "Follow a point on a rolling wheel and measure one complete arch."
+  },
+  {
+    "articleId": "shapes-curves-and-tilings-dragon-curve",
+    "app": "curve-lab/dist/shapes-curves-and-tilings-dragon-curve.html",
+    "title": "Dragon Curve",
+    "domain": "Shapes, Curves and Tilings",
+    "tags": [
+      "fractal",
+      "folding",
+      "recursive",
+      "geometry"
+    ],
+    "purpose": "Build the right-angle path from its paper-folding turn sequence."
+  },
+  {
+    "articleId": "shapes-curves-and-tilings-hilbert-curve",
+    "app": "curve-lab/dist/shapes-curves-and-tilings-hilbert-curve.html",
+    "title": "Hilbert Curve",
+    "domain": "Shapes, Curves and Tilings",
+    "tags": [
+      "fractal",
+      "space-filling",
+      "recursive",
+      "geometry"
+    ],
+    "purpose": "Step through the recursive path and see how each stage fills the grid more densely."
+  }
+]

@@ -1,0 +1,37 @@
+{
+  "articleId": "shapes-curves-and-tilings-archimedean-spiral",
+  "title": "Archimedean Spiral",
+  "domain": "Shapes, Curves and Tilings",
+  "module": "archimedean",
+  "tags": ["spiral", "polar", "growth", "geometry"],
+  "purpose": "See how a steady radial increase creates equal spacing between every turn.",
+  "source": [
+    {
+      "sentence": 1,
+      "quote": "An Archimedean spiral is a curve whose turns stay the same distance apart as it winds around a centre point."
+    },
+    {
+      "sentence": 5,
+      "quote": "In polar coordinates its equation is r equals a plus b times theta, where r is the distance from the centre, theta is the angle turned, and a and b are constants."
+    },
+    {
+      "sentence": 6,
+      "quote": "The constant b fixes how far apart successive turns are: one full turn changes theta by two pi, so the radius increases by two pi times b each time."
+    }
+  ],
+  "parameters": {
+    "a": { "label": "Start radius", "min": 0, "max": 2, "step": 0.05, "value": 0.45, "unit": "units" },
+    "b": { "label": "Radial growth b", "min": 0.08, "max": 0.8, "step": 0.01, "value": 0.28, "unit": "units / radian" },
+    "turns": { "label": "Turns", "min": 1, "max": 8, "step": 1, "value": 4, "unit": "turns" }
+  },
+  "labels": { "trace": "Trace the spiral", "construction": "Measure turn spacing" },
+  "presets": [
+    { "label": "Wide spacing", "values": { "a": 0.45, "b": 0.55, "turns": 3 } },
+    { "label": "Tight spacing", "values": { "a": 0.45, "b": 0.16, "turns": 6 } }
+  ],
+  "experiments": [
+    "Double b and measure how much farther apart adjacent turns become.",
+    "Set a to zero and compare the centre with a nonzero starting radius.",
+    "Increase the turn count without changing b and watch the spacing stay fixed."
+  ]
+}
