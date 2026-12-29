@@ -1,12 +1,12 @@
 # Alexandria Apps
 
-Nine standalone, interactive learning apps connected to the public English Alexandria encyclopedia. This repository includes app source modules, generated HTML pages, a searchable gallery, tests, an article-to-app index, and integration patches for the public site.
+[Open the live Alexandria Code gallery](https://babybounce500.github.io/alexandria-apps/)
 
-## Try the gallery
+Nine standalone, interactive learning apps for the public English Alexandria encyclopedia. The gallery and app pages are live through GitHub Pages from the `main` branch root.
 
-The root `index.html` is the app gallery. The generated interactive pages are under `curve-lab/dist/`. Every app includes its source view, copy action, standalone HTML download, and a link back to its Alexandria article.
+## Try an app directly
 
-The repository is public, but this upload does not enable or configure GitHub Pages. Publishing a hosted site is a separate step.
+- [Apollonian Gasket](https://babybounce500.github.io/alexandria-apps/curve-lab/dist/shapes-curves-and-tilings-apollonian-gasket.html)
 
 ## Build and test
 
@@ -15,18 +15,12 @@ node curve-lab/build.mjs
 npm --prefix curve-lab test
 ```
 
-The build regenerates the root gallery, `code-index.json`, and all nine pages under `curve-lab/dist/`. The browser smoke test uses Chromium when available and otherwise reports a skip.
+The build regenerates the root gallery, `code-index.json`, and nine pages under `curve-lab/dist/`. The source includes focused math modules, accessible controls, a copyable Code tab, standalone HTML downloads, tests, and the full Apache-2.0 license.
 
-## Public-site integration
+## Alexandria site integration
 
-To build the app section into a local clone of the Alexandria site, run:
-
-```sh
-node curve-lab/build.mjs --site-root /path/to/alexandria
-```
-
-Then apply `curve-lab/site-nav.patch` and `curve-lab/site-code-integration.patch` from the Alexandria site repository root. The patches add Code navigation and a matching app link to article pages. They were checked against the current public-site source.
+The `curve-lab/site-nav.patch` and `curve-lab/site-code-integration.patch` files add Code navigation and article-level links to the main Alexandria website. They target the current public-site source and are separate from this GitHub Pages preview.
 
 ## Licenses
 
-App software is Apache-2.0; the full license is in `LICENSE` and `curve-lab/LICENSE`. Quoted Alexandria article excerpts are CC BY-SA 4.0 and link to their source articles.
+App software is Apache-2.0. Article excerpts are CC BY-SA 4.0 and link to their source articles.
