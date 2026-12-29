@@ -65,7 +65,7 @@ function makeGallery(integrated, manifestName) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="description" content="Interactive, source-grounded learning apps for Alexandria encyclopedia articles.">
   <title>Alexandria Code · Curve Lab</title>
   <style>
@@ -82,16 +82,16 @@ function makeGallery(integrated, manifestName) {
     .filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.45fr);gap:.7rem;margin:1rem 0}
     .filters label{display:block;min-width:0}input,select{display:block;width:100%;min-width:0;min-height:44px;padding:.6rem .75rem;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:inherit}
     input:focus-visible,select:focus-visible{border-color:var(--accent)}
-    .entry-list{display:grid;gap:.75rem;padding:0 0 3rem;margin:0;list-style:none}.entry{display:flex;justify-content:space-between;align-items:center;gap:1.2rem;padding:1rem;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,color-mix(in srgb,var(--panel-high) 20%,var(--panel)),var(--panel) 44%);box-shadow:0 12px 32px color-mix(in srgb,var(--deep) 30%,transparent);transition:border-color .18s ease,transform .18s ease}
+    .entry-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:1rem;padding:0 0 3rem;margin:0;list-style:none}.entry{display:flex;flex-direction:column;overflow:hidden;padding:0;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,color-mix(in srgb,var(--panel-high) 20%,var(--panel)),var(--panel) 44%);box-shadow:0 12px 32px color-mix(in srgb,var(--deep) 30%,transparent);transition:border-color .18s ease,transform .18s ease}
     .entry:hover{transform:translateY(-2px);border-color:var(--accent)}
-    .entry h2{margin:.15rem 0 .35rem;font-size:1.15rem}.entry h2 a{text-decoration:none;color:var(--text)}.entry p{margin:.2rem 0;color:var(--muted)}
+    .thumb{display:block;border-bottom:1px solid var(--line);background:#070d15}.thumb img{display:block;width:100%;height:auto;aspect-ratio:16/10}.info{flex:1;padding:.9rem 1rem .4rem}.entry h2{margin:.15rem 0 .35rem;font-size:1.15rem}.entry h2 a{text-decoration:none;color:var(--text)}.entry p{margin:.2rem 0;color:var(--muted)}
     .micro{font-size:.68rem!important;font-weight:800;letter-spacing:.12em;color:var(--green)!important}.article{display:inline-block;margin-top:.35rem;font-size:.82rem}
-    .open{flex:none;padding:.6rem .8rem;border:1px solid var(--accent);border-radius:9px;text-decoration:none;font-weight:700;transition:background-color .18s ease,color .18s ease}.open:hover{background:var(--accent);color:var(--deep)}
+    .open{margin:.4rem 1rem 1rem;text-align:center;padding:.6rem .8rem;border:1px solid var(--accent);border-radius:9px;text-decoration:none;font-weight:700;transition:background-color .18s ease,color .18s ease}.open:hover{background:var(--accent);color:var(--deep)}
     .empty{padding:1rem;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}.status{min-height:1.5rem;color:var(--muted);font-size:.85rem}
     .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     footer{padding:1rem 0 2rem;border-top:1px solid var(--line);color:var(--muted);font-size:.8rem}footer p{margin:.3rem 0}
     ::selection{color:var(--deep);background:var(--accent)}
-    @media(max-width:600px){.filters{grid-template-columns:1fr}.entry{align-items:flex-start;flex-direction:column}.open{width:100%;text-align:center}}
+    @media(max-width:600px){.filters{grid-template-columns:1fr}}
     @media(max-width:380px){.wrap{width:calc(100% - 1.25rem)}.top-in{min-height:58px}.brand{font-size:.72rem}.top-in>a:last-child{font-size:.82rem}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
   </style>
@@ -109,6 +109,7 @@ function makeGallery(integrated, manifestName) {
   <script>
     const prefix=${JSON.stringify(appPrefix)};
     const manifestName=${JSON.stringify(manifestName)};
+    const thumbs=${JSON.stringify(integrated ? 'thumbs/' : 'curve-lab/thumbs/')};
     const search=document.getElementById('search');
     const domain=document.getElementById('domain');
     const entries=document.getElementById('entries');
@@ -121,14 +122,16 @@ function makeGallery(integrated, manifestName) {
       const shown=items.filter(item=>(!selectedDomain||item.domain===selectedDomain)&&(!query||[item.title,item.domain,item.purpose,...item.tags].join(' ').toLocaleLowerCase().includes(query)));
       entries.replaceChildren(...shown.map(item=>{
         const li=el('li','entry');
-        const info=el('div');
+        const info=el('div','info');
+        const shot=el('a','thumb');shot.href=prefix+encodeURIComponent(item.articleId)+'.html';shot.tabIndex=-1;shot.setAttribute('aria-hidden','true');
+        const img=el('img');img.src=thumbs+encodeURIComponent(item.articleId)+'.webp';img.width=480;img.height=300;img.loading='lazy';img.alt='';shot.append(img);
         info.append(el('p','micro',item.domain),el('h2'));
         const heading=info.lastChild;
         const title=el('a','',item.title);title.href=prefix+encodeURIComponent(item.articleId)+'.html';heading.append(title);
         info.append(el('p','',item.purpose));
         const article=el('a','article','Open the source article');article.href='https://babybounce500.github.io/alexandria/#/a/'+encodeURIComponent(item.articleId);info.append(article);
         const open=el('a','open','Open lab');open.href=prefix+encodeURIComponent(item.articleId)+'.html';open.setAttribute('aria-label','Open '+item.title+' lab');
-        li.append(info,open);return li;
+        li.append(shot,info,open);return li;
       }));
       empty.hidden=shown.length!==0;
       status.textContent=shown.length+' of '+items.length+' apps';
@@ -153,6 +156,9 @@ if (siteRoot) {
   await mkdir(publicFontDir, { recursive: true });
   await copyFile(fontPath, path.join(publicFontDir, 'Orbitron-Variable.woff2'));
   await copyFile(path.join(root, 'fonts', 'OFL.txt'), path.join(publicFontDir, 'OFL.txt'));
+  const publicThumbDir = path.join(siteRoot, 'web', 'code', 'thumbs');
+  await mkdir(publicThumbDir, { recursive: true });
+  for (const config of configs) await copyFile(path.join(root, 'thumbs', `${config.articleId}.webp`), path.join(publicThumbDir, `${config.articleId}.webp`));
 }
 for (const config of configs) {
   if (!config.articleId || !config.source?.length || !config.module) throw new Error(`Invalid app config: ${config.title ?? 'untitled'}`);

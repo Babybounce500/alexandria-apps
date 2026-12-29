@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
+    "thumbs": "node build.mjs && node thumbs.mjs",
     "test": "node build.mjs && node --test tests/*.test.mjs && node tests/browser-smoke.mjs"
   }
 }
