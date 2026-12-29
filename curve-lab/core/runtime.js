@@ -1,4 +1,4 @@
-export function startApp(appModule, config, sourceCode) {
+export function startApp(appModule, config, sourceCode, pristineHtml) {
   const byId = id => document.getElementById(id);
   const makeElement = (tag, className, text) => {
     const element = document.createElement(tag);
@@ -245,21 +245,23 @@ export function startApp(appModule, config, sourceCode) {
       setStatus('Clipboard access is unavailable. Select the source text and copy it.');
     }
   });
-  byId('download-html').addEventListener('click', () => {
-    const page = document.documentElement.cloneNode(true);
-    page.querySelector('#interactive-tab').setAttribute('aria-selected', 'true');
-    page.querySelector('#interactive-tab').tabIndex = 0;
-    page.querySelector('#code-tab').setAttribute('aria-selected', 'false');
-    page.querySelector('#code-tab').tabIndex = -1;
-    page.querySelector('#interactive-view').hidden = false;
-    page.querySelector('#code-view').hidden = true;
-    const blob = new Blob([`<!-- SPDX-License-Identifier: Apache-2.0 -->\n<!doctype html>\n${page.outerHTML}`], { type: 'text/html;charset=utf-8' });
+  function downloadFile(filename, contents, type) {
+    const blob = new Blob([contents], { type });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${config.articleId}.html`;
+    link.download = filename;
+    document.body.append(link);
     link.click();
+    link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  byId('download-module').addEventListener('click', () => {
+    downloadFile(`${config.module}.js`, sourceCode, 'text/javascript;charset=utf-8');
+    setStatus('App module download started.');
+  });
+  byId('download-html').addEventListener('click', () => {
+    downloadFile(`${config.articleId}.html`, pristineHtml, 'text/html;charset=utf-8');
     setStatus('Standalone HTML download started.');
   });
 

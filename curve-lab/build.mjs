@@ -1,4 +1,4 @@
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inlineExports, safeTemplateReplace } from './build-utils.js';
@@ -8,6 +8,20 @@ const appTemplate = await readFile(path.join(root, 'app.html'), 'utf8');
 const drawingSource = await readFile(path.join(root, 'core', 'drawing.js'), 'utf8');
 const runtimeSource = await readFile(path.join(root, 'core', 'runtime.js'), 'utf8');
 const licenseText = await readFile(path.join(root, 'LICENSE'), 'utf8');
+const fontPath = path.join(root, 'fonts', 'Orbitron-Variable.woff2');
+const fontBytes = await readFile(fontPath);
+const fontLicenseText = await readFile(path.join(root, 'fonts', 'OFL.txt'), 'utf8');
+const embeddedFontUrl = `data:font/woff2;base64,${fontBytes.toString('base64')}`;
+const sharedCoreSource = [
+  '// SPDX-License-Identifier: Apache-2.0',
+  '// Shared Alexandria Code drawing and interaction core.',
+  '// File: core/drawing.js',
+  drawingSource.trimEnd(),
+  '',
+  '// File: core/runtime.js',
+  runtimeSource.trimEnd(),
+  '',
+].join('\n');
 const configDir = path.join(root, 'configs');
 const configFiles = (await readdir(configDir)).filter(file => file.endsWith('.json')).sort();
 const configs = await Promise.all(configFiles.map(async file => JSON.parse(await readFile(path.join(configDir, file), 'utf8'))));
@@ -17,6 +31,9 @@ const siteRoot = siteRootFlag >= 0 ? path.resolve(process.argv[siteRootFlag + 1]
 const outputDir = siteRoot ? path.join(siteRoot, 'web', 'code', 'apps') : path.join(root, 'dist');
 const galleryPath = siteRoot ? path.join(siteRoot, 'web', 'code', 'index.html') : path.join(root, '..', 'index.html');
 const indexPath = siteRoot ? path.join(siteRoot, 'web', 'code', 'index.json') : path.join(root, '..', 'code-index.json');
+const sharedCorePath = siteRoot
+  ? path.join(siteRoot, 'web', 'code', 'alexandria-shared-core.js')
+  : path.join(root, 'alexandria-shared-core.js');
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, character => ({
@@ -41,35 +58,42 @@ function buildIndex(items, integrated) {
 
 function makeGallery(integrated, manifestName) {
   const appPrefix = integrated ? 'apps/' : 'curve-lab/dist/';
+  const fontUrl = integrated ? 'fonts/Orbitron-Variable.woff2' : 'curve-lab/fonts/Orbitron-Variable.woff2';
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="description" content="Interactive, source-grounded learning apps for Alexandria encyclopedia articles.">
   <title>Alexandria Code · Curve Lab</title>
   <style>
-    :root{color-scheme:dark;--bg:#0b1320;--deep:#070d15;--panel:#111c2e;--line:#2a3d5c;--text:#dfeaff;--muted:#a3bbd9;--accent:#4fe3d0;--green:#8be04e;--focus:#ffd83d;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-    @media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f2f6fb;--deep:#e4ebf5;--panel:#fff;--line:#b9c7dc;--text:#132036;--muted:#46566f;--accent:#00756a;--green:#3f7d00;--focus:#8a5a00}}
-    *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--text)}
-    a{color:var(--accent)}:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+    @font-face{font-family:Orbitron;src:url(${JSON.stringify(fontUrl)}) format("woff2");font-style:normal;font-weight:400 900;font-display:swap}
+    :root{color-scheme:dark;--bg:#0b1320;--deep:#070d15;--panel:#111c2e;--panel-high:#192840;--line:#2a3d5c;--text:#dfeaff;--muted:#a3bbd9;--accent:#4fe3d0;--green:#8be04e;--focus:#4fe3d0;--display:Orbitron,system-ui,sans-serif;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+    @media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f2f6fb;--deep:#e4ebf5;--panel:#fff;--panel-high:#e8eff8;--line:#b9c7dc;--text:#132036;--muted:#46566f;--accent:#00756a;--green:#3f7d00;--focus:#005c53}}
+    *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;min-width:320px;background:radial-gradient(ellipse at 50% -25%,color-mix(in srgb,var(--accent) 8%,transparent),transparent 55%),var(--bg);color:var(--text)}
+    a{color:var(--accent);text-underline-offset:.2em}:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
     .wrap{width:min(1040px,calc(100% - 2rem));margin:auto}.top{border-bottom:1px solid var(--line);background:var(--deep)}
     .top-in{display:flex;align-items:center;justify-content:space-between;min-height:64px;gap:1rem}
-    .brand{color:var(--text);font-weight:800;letter-spacing:.08em;text-decoration:none;text-transform:uppercase}.brand b{color:var(--accent)}
+    .brand{color:var(--text);font:700 .86rem/1.2 var(--display);letter-spacing:.035em;text-decoration:none;text-transform:uppercase}.brand b{color:var(--accent)}
     header.main{padding:clamp(2rem,7vw,5rem) 0 2rem}.eyebrow{color:var(--accent);font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
-    h1{margin:.4rem 0;color:var(--accent);font-size:clamp(2.2rem,7vw,4.5rem);line-height:1.05}header.main p{max-width:65ch;color:var(--muted)}
+    h1{margin:.4rem 0;color:var(--accent);font:700 clamp(2.2rem,7vw,4.5rem)/1.05 var(--display);letter-spacing:-.025em}header.main p{max-width:65ch;color:var(--muted)}
     .filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.45fr);gap:.7rem;margin:1rem 0}
-    input,select{min-height:44px;padding:.6rem .75rem;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:inherit}
-    .entry-list{display:grid;gap:.75rem;padding:0 0 3rem;margin:0;list-style:none}.entry{display:flex;justify-content:space-between;align-items:center;gap:1.2rem;padding:1rem;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+    .filters label{display:block;min-width:0}input,select{display:block;width:100%;min-width:0;min-height:44px;padding:.6rem .75rem;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:inherit}
+    input:focus-visible,select:focus-visible{border-color:var(--accent)}
+    .entry-list{display:grid;gap:.75rem;padding:0 0 3rem;margin:0;list-style:none}.entry{display:flex;justify-content:space-between;align-items:center;gap:1.2rem;padding:1rem;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,color-mix(in srgb,var(--panel-high) 20%,var(--panel)),var(--panel) 44%);box-shadow:0 12px 32px color-mix(in srgb,var(--deep) 30%,transparent);transition:border-color .18s ease,transform .18s ease}
+    .entry:hover{transform:translateY(-2px);border-color:var(--accent)}
     .entry h2{margin:.15rem 0 .35rem;font-size:1.15rem}.entry h2 a{text-decoration:none;color:var(--text)}.entry p{margin:.2rem 0;color:var(--muted)}
     .micro{font-size:.68rem!important;font-weight:800;letter-spacing:.12em;color:var(--green)!important}.article{display:inline-block;margin-top:.35rem;font-size:.82rem}
-    .open{flex:none;padding:.6rem .8rem;border:1px solid var(--accent);border-radius:9px;text-decoration:none;font-weight:700}
+    .open{flex:none;padding:.6rem .8rem;border:1px solid var(--accent);border-radius:9px;text-decoration:none;font-weight:700;transition:background-color .18s ease,color .18s ease}.open:hover{background:var(--accent);color:var(--deep)}
     .empty{padding:1rem;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}.status{min-height:1.5rem;color:var(--muted);font-size:.85rem}
     .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     footer{padding:1rem 0 2rem;border-top:1px solid var(--line);color:var(--muted);font-size:.8rem}footer p{margin:.3rem 0}
+    ::selection{color:var(--deep);background:var(--accent)}
     @media(max-width:600px){.filters{grid-template-columns:1fr}.entry{align-items:flex-start;flex-direction:column}.open{width:100%;text-align:center}}
+    @media(max-width:380px){.wrap{width:calc(100% - 1.25rem)}.top-in{min-height:58px}.brand{font-size:.72rem}.top-in>a:last-child{font-size:.82rem}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
   </style>
 </head>
 <body>
@@ -122,6 +146,14 @@ function makeGallery(integrated, manifestName) {
 }
 
 await mkdir(outputDir, { recursive: true });
+await mkdir(path.dirname(sharedCorePath), { recursive: true });
+await writeFile(sharedCorePath, sharedCoreSource, 'utf8');
+if (siteRoot) {
+  const publicFontDir = path.join(siteRoot, 'web', 'code', 'fonts');
+  await mkdir(publicFontDir, { recursive: true });
+  await copyFile(fontPath, path.join(publicFontDir, 'Orbitron-Variable.woff2'));
+  await copyFile(path.join(root, 'fonts', 'OFL.txt'), path.join(publicFontDir, 'OFL.txt'));
+}
 for (const config of configs) {
   if (!config.articleId || !config.source?.length || !config.module) throw new Error(`Invalid app config: ${config.title ?? 'untitled'}`);
   const modulePath = path.join(root, 'modules', `${config.module}.js`);
@@ -133,22 +165,20 @@ for (const config of configs) {
     inlineExports(moduleSource),
     `const config=JSON.parse(document.getElementById('cfg').textContent);`,
     `const source=JSON.parse(document.getElementById('module-source').textContent);`,
-    `startApp(createModule(drawingHelpers,config),config,source);`,
+    `const pristineHtml="<!-- SPDX-License-Identifier: Apache-2.0 -->\\n<!doctype html>\\n"+document.documentElement.outerHTML;`,
+    `startApp(createModule(drawingHelpers,config),config,source,pristineHtml);`,
   ].join('\n');
-  const html = safeTemplateReplace(
-    safeTemplateReplace(
-      safeTemplateReplace(
-        safeTemplateReplace(appTemplate, '__CONFIG__', safeJson(config)),
-        '__MODULE_SOURCE__',
-        safeJson(appSource),
-      ),
-      '__APACHE_LICENSE__',
-      safeJson(licenseText),
-    ),
-    '/*__APP_BUNDLE__*/',
-    bundle,
-  );
-  if (html.includes('__CONFIG__') || html.includes('__MODULE_SOURCE__') || html.includes('__APACHE_LICENSE__') || html.includes('/*__APP_BUNDLE__*/')) {
+  const replacements = [
+    ['__CONFIG__', safeJson(config)],
+    ['__MODULE_SOURCE__', safeJson(appSource)],
+    ['__APACHE_LICENSE__', safeJson(licenseText)],
+    ['__FONT_LICENSE__', safeJson(fontLicenseText)],
+    ['__ORBITRON_DATA_URL__', embeddedFontUrl],
+  ];
+  let html = appTemplate;
+  for (const [token, value] of replacements) html = safeTemplateReplace(html, token, value);
+  html = safeTemplateReplace(html, '/*__APP_BUNDLE__*/', bundle);
+  if (replacements.some(([token]) => html.includes(token)) || html.includes('/*__APP_BUNDLE__*/')) {
     throw new Error(`Template placeholders were not replaced for ${config.articleId}`);
   }
   const outputPath = path.join(outputDir, `${config.articleId}.html`);

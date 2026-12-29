@@ -18,6 +18,8 @@ test('all article builds are self-contained, CSP-restricted and under 90 KB', as
     assert.ok(bytes < 90 * 1024, `${file} is ${bytes} bytes`);
     assert.match(html, /default-src 'none'/);
     assert.match(html, /script-src 'unsafe-inline'/);
+    assert.match(html, /font-src data:/);
+    assert.match(html, /data:font\/woff2;base64,/);
     assert.match(html, /id="plot"/);
     assert.match(html, /aria-live="polite"/);
     assert.doesNotMatch(html, /id="metrics"[^>]*aria-live/);
@@ -27,12 +29,36 @@ test('all article builds are self-contained, CSP-restricted and under 90 KB', as
     assert.match(html, /SPDX-License-Identifier: Apache-2\.0/);
     assert.match(html, /id="code-tab"/);
     assert.match(html, /id="copy-code"/);
+    assert.match(html, /id="download-module"/);
+    assert.match(html, /id="download-core"[^>]+href="\.\.\/alexandria-shared-core\.js"[^>]+download/);
     assert.match(html, /id="download-html"/);
+    assert.match(html, /module contains this app/);
     const licenseNode = html.match(/<script type="application\/json" id="apache-license">([\s\S]*?)<\/script>/);
     assert.ok(licenseNode, `${file}: full Apache license is missing`);
     assert.match(JSON.parse(licenseNode[1]), /Apache License\s+Version 2\.0/);
+    const fontLicenseNode = html.match(/<script type="application\/json" id="orbitron-license">([\s\S]*?)<\/script>/);
+    assert.ok(fontLicenseNode, `${file}: Orbitron license is missing`);
+    assert.match(JSON.parse(fontLicenseNode[1]), /SIL OPEN FONT LICENSE Version 1\.1/);
     assert.match(html, /https:\/\/babybounce500\.github\.io\/alexandria\/#\/a\//);
   }
+});
+
+test('shared core download contains both reusable source files', async () => {
+  const core = await readFile(path.join(root, 'alexandria-shared-core.js'), 'utf8');
+  assert.match(core, /File: core\/drawing\.js/);
+  assert.match(core, /export function setupCanvas/);
+  assert.match(core, /File: core\/runtime\.js/);
+  assert.match(core, /export function startApp/);
+  assert.match(core, /SPDX-License-Identifier: Apache-2\.0/);
+});
+
+test('gallery filters fill their columns and use the local Alexandria font', async () => {
+  const gallery = await readFile(path.join(root, '..', 'index.html'), 'utf8');
+  assert.match(gallery, /font-src 'self'/);
+  assert.match(gallery, /curve-lab\/fonts\/Orbitron-Variable\.woff2/);
+  assert.match(gallery, /\.filters label\{display:block;min-width:0\}/);
+  assert.match(gallery, /input,select\{display:block;width:100%;min-width:0/);
+  assert.match(gallery, /prefers-reduced-motion:reduce/);
 });
 
 test('generated module source is app-specific and the local discovery index is complete', async () => {

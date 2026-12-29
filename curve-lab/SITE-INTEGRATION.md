@@ -2,23 +2,24 @@
 
 The current Replit workspace contains Alexandria Engine, not the public static-site source. The builder writes the Code section into a local Alexandria clone, but it does not change the public website or any remote branch.
 
-From the public Alexandria repository root, run:
+From the root of the standalone `alexandria-apps` repository, run:
 
 ```sh
-node /path/to/this/project/apps/curve-lab/build.mjs --site-root .
+node curve-lab/build.mjs --site-root /path/to/alexandria
 ```
 
 This writes:
 
 - `web/code/index.html`, with searchable app discovery
 - `web/code/index.json`, mapping article IDs to app pages
+- `web/code/alexandria-shared-core.js` and the licensed `web/code/fonts/` assets
 - Nine standalone pages under `web/code/apps/`
 
 The public site also needs two local integration patches:
 
 ```sh
-git apply /path/to/this/project/apps/curve-lab/site-nav.patch
-git apply /path/to/this/project/apps/curve-lab/site-code-integration.patch
+git apply /path/to/alexandria-apps/curve-lab/site-nav.patch
+git apply /path/to/alexandria-apps/curve-lab/site-code-integration.patch
 ```
 
 The first adds Code to the main and footer navigation. The second reads the generated article-to-app index and adds a “Try it: interactive app” link to article pages that have a matching app. Both patches target the current public-site source shape; inspect the diff and run the site's tests before committing.

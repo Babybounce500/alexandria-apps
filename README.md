@@ -15,7 +15,7 @@ node curve-lab/build.mjs
 npm --prefix curve-lab test
 ```
 
-The build regenerates the root gallery, `code-index.json`, and nine pages under `curve-lab/dist/`. The source includes focused math modules, accessible controls, a copyable Code tab, standalone HTML downloads, tests, and the full Apache-2.0 license.
+The build regenerates the root gallery, `code-index.json`, a downloadable shared core, the licensed Orbitron display font, and nine pages under `curve-lab/dist/`. The Code tab offers the app module, shared drawing/runtime core, and complete standalone HTML. The source includes focused math modules, accessible controls, regression tests, and the full Apache-2.0 license.
 
 ## Alexandria site integration
 
@@ -23,4 +23,4 @@ The `curve-lab/site-nav.patch` and `curve-lab/site-code-integration.patch` files
 
 ## Licenses
 
-App software is Apache-2.0. Article excerpts are CC BY-SA 4.0 and link to their source articles.
+App software is Apache-2.0. The Orbitron display font uses SIL OFL 1.1. Article excerpts are CC BY-SA 4.0 and link to their source articles.

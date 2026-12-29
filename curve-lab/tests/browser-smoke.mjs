@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -49,7 +49,8 @@ const server = createServer(async (request, response) => {
     }
     const contentType = filePath.endsWith('.html') ? 'text/html; charset=utf-8'
       : filePath.endsWith('.json') ? 'application/json; charset=utf-8'
-        : filePath.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/octet-stream';
+        : filePath.endsWith('.js') ? 'text/javascript; charset=utf-8'
+          : filePath.endsWith('.woff2') ? 'font/woff2' : 'application/octet-stream';
     response.writeHead(200, { 'content-type': contentType }).end(body);
   } catch {
     response.writeHead(404).end();
@@ -174,9 +175,22 @@ try {
              let downloadedName = '';
              Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: blob => { downloadedBlob = blob; return 'blob:curve-lab-test'; } });
              HTMLAnchorElement.prototype.click = function() { downloadedName = this.download; };
-             document.getElementById('download-html').click();
-             const downloadedHtml = downloadedBlob ? await downloadedBlob.text() : '';
+              async function captureDownload(id) {
+                downloadedBlob = null;
+                downloadedName = '';
+                document.getElementById(id).click();
+                return { name: downloadedName, text: downloadedBlob ? await downloadedBlob.text() : '' };
+              }
+              const moduleDownload = await captureDownload('download-module');
+              downloadedName = '';
+              const coreLink = document.getElementById('download-core');
+              coreLink.click();
+              const coreDownload = { name: downloadedName, href: coreLink.href };
+              const htmlDownload = await captureDownload('download-html');
+              const downloadedHtml = htmlDownload.text;
              const downloadedPage = new DOMParser().parseFromString(downloadedHtml, 'text/html');
+              await document.fonts.ready;
+              const ids = [...document.querySelectorAll('[id]')].map(node => node.id);
              document.getElementById('interactive-tab').click();
             return {
               title: document.title,
@@ -188,18 +202,29 @@ try {
               playVisible: getComputedStyle(document.getElementById('play-button')).display !== 'none',
               curvatureVisible: getComputedStyle(document.getElementById('curvature-plot')).display !== 'none',
                sourceItems: document.querySelectorAll('#source-list li').length,
+                experimentItems: document.querySelectorAll('#try-list li').length,
+                rangeControls: document.querySelectorAll('#controls .range-control').length,
+                idsAreUnique: new Set(ids).size === ids.length,
+                displayFontLoaded: document.fonts.check('700 20px Orbitron'),
                metricsLive,
                codeVisible,
                sourceLength: code.textContent.length,
                sourceHasHeader: source.startsWith('// SPDX-License-Identifier: Apache-2.0'),
                highlightedTokens,
                copyWorked: window.__copiedSource === source,
-               downloadName: downloadedName,
+                moduleDownloadName: moduleDownload.name,
+                moduleDownloadHasHeader: moduleDownload.text.startsWith('// SPDX-License-Identifier: Apache-2.0'),
+                coreDownloadName: coreDownload.name,
+                coreDownloadHref: coreDownload.href,
+                downloadName: htmlDownload.name,
                downloadHasLicense: downloadedHtml.includes('SPDX-License-Identifier: Apache-2.0')
-                 && JSON.parse(downloadedPage.getElementById('apache-license').textContent).includes('Apache License'),
+                  && JSON.parse(downloadedPage.getElementById('apache-license').textContent).includes('Apache License')
+                  && JSON.parse(downloadedPage.getElementById('orbitron-license').textContent).includes('SIL OPEN FONT LICENSE'),
+                downloadHasEmbeddedFont: downloadedHtml.includes('data:font/woff2;base64,'),
                downloadStartsInteractive: downloadedPage.getElementById('interactive-tab')?.getAttribute('aria-selected') === 'true'
                  && !downloadedPage.getElementById('interactive-view')?.hidden,
-               interactiveRestored: getComputedStyle(document.getElementById('interactive-view')).display !== 'none'
+                interactiveRestored: getComputedStyle(document.getElementById('interactive-view')).display !== 'none',
+                downloadedHtml: ${JSON.stringify(file.endsWith('-cycloid.html'))} ? downloadedHtml : ''
             };
           })()`,
           returnByValue: true,
@@ -218,16 +243,32 @@ try {
     assert.equal(result.playVisible, file.endsWith('-cycloid.html'), `${file}: cycloid play control visibility is wrong`);
     assert.equal(result.curvatureVisible, file.endsWith('-clothoid.html'), `${file}: curvature plot visibility is wrong`);
     assert.ok(result.sourceItems >= 2, `${file}: source passages did not render`);
+    assert.ok(result.experimentItems >= 2, `${file}: experiments did not render`);
+    assert.ok(result.rangeControls >= 1, `${file}: parameter controls did not render`);
+    assert.equal(result.idsAreUnique, true, `${file}: page has duplicate IDs`);
+    assert.equal(result.displayFontLoaded, true, `${file}: local Orbitron font did not load`);
     assert.equal(result.metricsLive, null, `${file}: metrics must not be announced on every frame`);
     assert.equal(result.codeVisible, true, `${file}: code tab did not open`);
     assert.ok(result.sourceLength > 100, `${file}: app-specific source was not shown`);
     assert.equal(result.sourceHasHeader, true, `${file}: source is missing its SPDX header`);
     assert.ok(result.highlightedTokens > 0, `${file}: source syntax was not highlighted`);
     assert.equal(result.copyWorked, true, `${file}: copy button did not copy app source`);
+    assert.ok(result.moduleDownloadName.endsWith('.js'), `${file}: module download name is not a JavaScript file`);
+    assert.equal(result.moduleDownloadHasHeader, true, `${file}: module download is missing its SPDX header`);
+    assert.equal(result.coreDownloadName, 'alexandria-shared-core.js', `${file}: shared core download name is wrong`);
+    assert.ok(result.coreDownloadHref.endsWith('/alexandria-shared-core.js'), `${file}: shared core download target is wrong`);
     assert.ok(result.downloadName.endsWith('.html'), `${file}: download name is not an HTML file`);
     assert.equal(result.downloadHasLicense, true, `${file}: downloaded HTML is missing its SPDX header`);
+    assert.equal(result.downloadHasEmbeddedFont, true, `${file}: standalone download is missing the embedded display font`);
     assert.equal(result.downloadStartsInteractive, true, `${file}: downloaded page did not open in its interactive tab`);
     assert.equal(result.interactiveRestored, true, `${file}: failed to return to the interactive tab`);
+    const coreResponse = await fetch(result.coreDownloadHref);
+    assert.equal(coreResponse.ok, true, `${file}: shared core download returned HTTP ${coreResponse.status}`);
+    const coreText = await coreResponse.text();
+    assert.match(coreText, /File: core\/drawing\.js/);
+    assert.match(coreText, /export function setupCanvas/);
+    assert.match(coreText, /File: core\/runtime\.js/);
+    assert.match(coreText, /export function startApp/);
     assert.deepEqual(browserErrors, [], `${file}: browser console errors`);
     await command('Runtime.evaluate', { expression: 'document.getElementById("trace-range").focus()' });
     await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39, nativeVirtualKeyCode: 39 });
@@ -276,6 +317,47 @@ try {
     });
     assert.ok(mobile.result.value.scrollWidth <= mobile.result.value.width, `${file}: horizontal overflow at 360 px`);
     await command('Emulation.clearDeviceMetricsOverride');
+    if (file.endsWith('-cycloid.html')) {
+      const downloadedPath = path.join(dist, '__downloaded-smoke.html');
+      assert.ok(result.downloadedHtml.length > 0, 'cycloid: standalone HTML download was not captured');
+      await writeFile(downloadedPath, result.downloadedHtml, 'utf8');
+      browserErrors.length = 0;
+      try {
+        await command('Page.navigate', { url: `${httpOrigin}/curve-lab/dist/__downloaded-smoke.html` });
+        let downloadedState;
+        for (let attempt = 0; attempt < 80; attempt += 1) {
+          downloadedState = await command('Runtime.evaluate', {
+            expression: `(async () => {
+              await document.fonts.ready;
+              return {
+                ready: document.readyState,
+                sourceItems: document.querySelectorAll('#source-list li').length,
+                experimentItems: document.querySelectorAll('#try-list li').length,
+                rangeControls: document.querySelectorAll('#controls .range-control').length,
+                idsAreUnique: new Set([...document.querySelectorAll('[id]')].map(node => node.id)).size === document.querySelectorAll('[id]').length,
+                displayFontLoaded: document.fonts.check('700 20px Orbitron')
+              };
+            })()`,
+            returnByValue: true,
+            awaitPromise: true,
+          });
+          const value = downloadedState.result.value;
+          if (value.ready === 'complete' && value.sourceItems > 0) break;
+          await delay(100);
+        }
+        const reopened = downloadedState?.result?.value;
+        assert.ok(reopened?.sourceItems > 0, 'downloaded cycloid HTML did not render its source passages');
+        assert.equal(reopened.sourceItems, result.sourceItems, 'downloaded cycloid HTML duplicated source passages');
+        assert.equal(reopened.experimentItems, result.experimentItems, 'downloaded cycloid HTML duplicated experiments');
+        assert.equal(reopened.rangeControls, result.rangeControls, 'downloaded cycloid HTML duplicated parameter controls');
+        assert.equal(reopened.idsAreUnique, true, 'downloaded cycloid HTML contains duplicate IDs');
+        assert.equal(reopened.displayFontLoaded, true, 'downloaded cycloid HTML did not load its embedded font');
+        assert.deepEqual(browserErrors, [], 'downloaded cycloid HTML: browser console errors');
+        console.log(`Browser OK downloaded cycloid HTML: ${reopened.sourceItems} quotes, ${reopened.experimentItems} experiments, ${reopened.rangeControls} controls`);
+      } finally {
+        await rm(downloadedPath, { force: true });
+      }
+    }
     console.log(`Browser OK ${file}: painted canvas, responsive at 360 px, controls work, ${result.sourceItems} source quotes`);
   }
   browserErrors.length = 0;
@@ -285,11 +367,12 @@ try {
   let gallery;
   for (let attempt = 0; attempt < 80; attempt += 1) {
     gallery = await command('Runtime.evaluate', {
-      expression: `(() => {
+      expression: `(async () => {
         const entries = document.querySelectorAll('#entries .entry');
         if (entries.length !== 10) return null;
         const search = document.getElementById('search');
         const domain = document.getElementById('domain');
+        await document.fonts.ready;
         const initial = entries.length;
         search.value = 'apollonian';
         search.dispatchEvent(new Event('input', { bubbles: true }));
@@ -306,11 +389,17 @@ try {
           searchResultTitle,
           domainOptions,
           domainResultCount: document.querySelectorAll('#entries .entry').length,
+          searchWidth: search.getBoundingClientRect().width,
+          searchLabelWidth: search.parentElement.getBoundingClientRect().width,
+          domainWidth: domain.getBoundingClientRect().width,
+          domainLabelWidth: domain.parentElement.getBoundingClientRect().width,
+          displayFontLoaded: document.fonts.check('700 20px Orbitron'),
           width: document.documentElement.clientWidth,
           scrollWidth: document.documentElement.scrollWidth
         };
       })()`,
       returnByValue: true,
+      awaitPromise: true,
     });
     if (gallery.result.value) break;
     await delay(100);
@@ -322,6 +411,9 @@ try {
   assert.match(galleryResult.searchResultTitle, /Apollonian/i);
   assert.equal(galleryResult.domainOptions, 3, 'gallery: domain filter did not list available domains');
   assert.equal(galleryResult.domainResultCount, 1, 'gallery: domain filter did not isolate the selected domain');
+  assert.ok(Math.abs(galleryResult.searchWidth - galleryResult.searchLabelWidth) < 1, 'gallery: search field does not fill its grid column');
+  assert.ok(Math.abs(galleryResult.domainWidth - galleryResult.domainLabelWidth) < 1, 'gallery: domain field does not fill its grid column');
+  assert.equal(galleryResult.displayFontLoaded, true, 'gallery: local Orbitron font did not load');
   assert.ok(galleryResult.scrollWidth <= galleryResult.width, 'gallery: horizontal overflow at 360 px');
   assert.deepEqual(browserErrors, [], 'gallery: browser console errors');
   console.log('Browser OK gallery: index loaded, app search and domain filter work at 360 px');
@@ -333,6 +425,6 @@ try {
     child.once('exit', resolve);
     setTimeout(() => { child.kill('SIGKILL'); resolve(); }, 2000).unref();
   });
-  await rm(profile, { recursive: true, force: true });
+  await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   await new Promise(resolve => server.close(resolve));
 }
