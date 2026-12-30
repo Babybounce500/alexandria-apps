@@ -128,5 +128,87 @@
       "geometry"
     ],
     "purpose": "Step through the recursive path and see how each stage fills the grid more densely."
+  },
+  {
+    "articleId": "alexandria-lecode",
+    "app": "curve-lab/dist/alexandria-lecode.html",
+    "title": "LeCode",
+    "domain": "Tools",
+    "tags": [
+      "code",
+      "ai",
+      "html",
+      "editor",
+      "byok"
+    ],
+    "purpose": "Vibe-coding assistant: describe a web page, get live HTML you can preview and edit. Bring your own Mistral or OpenAI key."
+  },
+  {
+    "articleId": "alexandria-studio",
+    "app": "curve-lab/dist/alexandria-studio.html",
+    "title": "AI HTML Studio",
+    "domain": "Tools",
+    "tags": [
+      "code",
+      "ai",
+      "editor",
+      "preview",
+      "byok"
+    ],
+    "purpose": "Code editor with live preview and an AI assistant. Bring your own Mistral or OpenAI key; the key stays in your browser."
+  },
+  {
+    "articleId": "alexandria-chatgpt-chat",
+    "app": "curve-lab/dist/alexandria-chatgpt-chat.html",
+    "title": "ChatGPT-style Chat",
+    "domain": "Tools",
+    "tags": [
+      "chat",
+      "ai",
+      "openai",
+      "images",
+      "speech",
+      "byok"
+    ],
+    "purpose": "Chat interface with optional image generation, speech output and transcription (OpenAI key). Bring your own key."
+  },
+  {
+    "articleId": "alexandria-mistral-chat",
+    "app": "curve-lab/dist/alexandria-mistral-chat.html",
+    "title": "Mistral Chat",
+    "domain": "Tools",
+    "tags": [
+      "chat",
+      "ai",
+      "mistral",
+      "byok"
+    ],
+    "purpose": "Chat app for Mistral and OpenAI models. Bring your own key; Claude and Google-only features are not available in this mode."
+  },
+  {
+    "articleId": "alexandria-mistral-ide",
+    "app": "curve-lab/dist/alexandria-mistral-ide.html",
+    "title": "Mistral IDE",
+    "domain": "Tools",
+    "tags": [
+      "ide",
+      "ai",
+      "terminal",
+      "mistral",
+      "byok"
+    ],
+    "purpose": "Browser IDE with a neural terminal and AI assistant. Bring your own Mistral or OpenAI key."
+  },
+  {
+    "articleId": "alexandria-neural-deep-research",
+    "app": "curve-lab/dist/alexandria-neural-deep-research.html",
+    "title": "Neural Deep Research",
+    "domain": "Tools",
+    "tags": [
+      "research",
+      "ai",
+      "byok"
+    ],
+    "purpose": "Multi-step research assistant that plans, searches your question and writes a structured report. Bring your own key."
   }
 ]
