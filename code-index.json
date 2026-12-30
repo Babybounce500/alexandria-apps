@@ -1,5 +1,19 @@
 [
   {
+    "articleId": "alexandria-custom-wikipedia",
+    "app": "curve-lab/dist/alexandria-custom-wikipedia.html",
+    "title": "Custom Wikipedia",
+    "domain": "Tools",
+    "tags": [
+      "wiki",
+      "ai",
+      "generator",
+      "byok",
+      "indexeddb"
+    ],
+    "purpose": "Build your own AI-generated wiki in the browser. Bring your own key; articles stay in your browser."
+  },
+  {
     "articleId": "shapes-curves-and-tilings-apollonian-gasket",
     "app": "curve-lab/dist/shapes-curves-and-tilings-apollonian-gasket.html",
     "title": "Apollonian Gasket",

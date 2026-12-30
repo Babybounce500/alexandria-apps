@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom Wikipedia</title>
+<style>
+:root{--bg:#f2f6fb;--fg:#132036;--card:#ffffff;--line:#b9c7dc;--accent:#00756a;--accent-soft:#005c53;--muted:#46566f;--radius:12px;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+body.dark{--bg:#0b1320;--fg:#e8eef7;--card:#111c2e;--line:#2a3d5c;--accent:#4fe3d0;--accent-soft:#7cf0e0;--muted:#9fb0d1}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:var(--font);overflow-x:hidden}
+body{transition:background-color .3s,color .3s}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer;border:none;border-radius:8px;background:var(--card);border:1px solid var(--line);padding:.5rem .85rem;font-size:.9rem}
+button.primary{background:var(--accent);color:#050a0f;border-color:var(--accent);font-weight:700}
+button.secondary{background:transparent;color:var(--fg)}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:.55rem .75rem;width:100%}
+label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:.3rem}
+.modal-overlay{position:fixed;inset:0;background:rgba(7,13,21,.45);z-index:40;display:none;align-items:center;justify-content:center;padding:1rem}
+.modal-overlay.visible{display:flex}
+.modal{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);width:min(520px,92vw);max-height:85vh;overflow-y:auto;padding:1.5rem}
+.modal h2{margin-top:0;font-size:1.15rem}
+.modal-actions{display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem}
+.skip-link{position:absolute;top:-5rem;left:1rem;z-index:10;padding:.65rem 1rem;border-radius:8px;background:var(--accent);color:var(--bg);font-weight:700}
+.skip-link:focus{top:1rem}
+header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.65);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+body.dark header{background:rgba(7,13,21,.65)}
+.header-inner{display:flex;align-items:center;justify-content:space-between;padding:.7rem 1rem;max-width:1400px;margin:0 auto}
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:320px;border-right:1px solid var(--line);background:var(--card);overflow-y:auto;flex-shrink:0}
+body.dark .sidebar{background:var(--card)}
+.sidebar-header{padding:1rem;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:.7rem}
+.sidebar .logo-text{font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.9rem}
+.sidebar h3{margin:.9rem 0 .5rem 1rem;font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.sidebar ul{list-style:none;margin:0;padding:0 0 1rem 0}
+.sidebar li{padding:.55rem 1rem;border-radius:8px;cursor:pointer;font-size:.9rem}
+.sidebar li:hover{background:var(--muted);color:var(--fg);opacity:.7}
+.sidebar li.active{background:var(--accent);color:#050a0f}
+.main{flex:1;overflow-y:auto;padding:1.5rem;max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:1.2rem}
+.welcome{text-align:center;padding:4rem 1rem}
+.welcome h1{font-size:clamp(2rem,6vw,3.5rem);margin:.3rem 0 1rem;color:var(--accent)}
+.article{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1.5rem}
+.article h1{font-size:clamp(1.8rem,5vw,2.6rem);margin-top:0;color:var(--fg)}
+.meta{display:flex;gap:1rem;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin:1rem 0}
+.actions{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0}
+.article-content{line-height:1.7;color:var(--fg)}
+.article-content h2{color:var(--accent);border-bottom:2px solid var(--line);padding-bottom:.4rem;margin:1.5rem 0 .8rem}
+.article-content h3{color:var(--accent);margin:1.2rem 0 .5rem}
+.related{margin-top:2rem;padding:1rem;border:1px solid var(--line);border-radius:var(--radius);background:rgba(0,117,106,.06)}
+.related h3{margin-top:0;font-size:.95rem;color:var(--muted)}
+.related-chip{display:inline-block;padding:.35rem .7rem;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--fg);margin:.25rem .25rem 0 0;font-size:.85rem;cursor:pointer}
+.related-chip:hover{background:var(--accent);color:#050a0f;border-color:var(--accent)}
+.empty{text-align:center;color:var(--muted);padding:3rem 1rem}
+.new-topic{background:var(--accent);color:#050a0f;width:100%;font-weight:700;padding:.75rem;border-radius:8px;margin-top:1rem}
+.tabs{display:flex;gap:.3rem;border-bottom:1px solid var(--line);margin-bottom:1rem}
+.tab{background:transparent;border:none;border-bottom:2px solid transparent;padding:.5rem .75rem;font:inherit;color:var(--muted);cursor:pointer}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+.field{margin-bottom:.85rem}
+.hint{font-size:.78rem;color:var(--muted);margin-top:.3rem}
+.warning{background:rgba(255,127,127,.1);border:1px solid rgba(255,127,127,.25);color:#c44444;padding:.75rem;border-radius:8px;font-size:.85rem;margin:1rem 0}
+body.dark .warning{background:rgba(255,127,127,.08);border-color:rgba(255,127,127,.2)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:768px){.app{flex-direction:column;height:auto}.sidebar{width:100%;height:auto;position:static;border-right:none;border-bottom:1px solid var(--line);overflow-y:visible}.main{padding:1rem}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header>
+<div class="header-inner">
+<div style="display:flex;align-items:center;gap:.7rem"><div style="font-weight:900;font-size:1.1rem;color:var(--accent)">W</div><div class="logo-text">Custom Wikipedia</div></div>
+<div style="display:flex;align-items:center;gap:.4rem"><button id="btnSettings" class="secondary">&#9881; API</button><button id="btnTheme">&#127764;</button></div>
+</div>
+</header>
+
+<div class="app">
+<aside class="sidebar">
+<div class="sidebar-header"><div style="font-weight:900;font-size:1.1rem;color:var(--accent)">W</div><div class="logo-text">Custom Wikipedia</div></div>
+<h3>Domains</h3><ul id="domainList"></ul>
+<h3>Articles</h3><ul id="articleList"></ul>
+<button class="new-topic" id="btnNewTopic">+ New article</button>
+</aside>
+
+<main class="main" id="main">
+<section id="viewWelcome" class="welcome">
+<h1>Custom Wikipedia</h1>
+<p style="max-width:60ch;margin:0 auto 2rem;color:var(--muted)">Create your own AI-generated wiki. Enter your API key, pick a provider, write a domain and topic, and generate articles stored locally in IndexedDB.</p>
+<p style="max-width:60ch;margin:0 auto 1.5rem;color:var(--muted)"><strong>Bring your own key.</strong> Your API key stays in this browser only (localStorage). Requests go straight from your browser to the provider you choose. Nothing is stored on this site.</p>
+<div class="warning">No API key configured yet. Open Settings (&#9881; API) and enter your OpenAI, Mistral or NVIDIA key before generating.</div>
+</section>
+
+<section id="viewEditor" class="article" style="display:none">
+<h2 id="editorTitle">New article</h2>
+<div class="tabs"><button class="tab active" id="tabEdit">Edit</button><button class="tab" id="tabPreview">Preview</button></div>
+<div class="field"><label>Domain</label><input id="fDomain" type="text" placeholder="e.g. Artificial Intelligence"></div>
+<div class="field"><label>Topic</label><input id="fTopic" type="text" placeholder="e.g. Gradient Descent"></div>
+<div class="field"><label>Title</label><input id="fTitle" type="text" placeholder="Article title"></div>
+<div class="field"><label>Content (HTML)</label><textarea id="fContent" rows="14" spellcheck="false"></textarea></div>
+<div class="actions" style="margin-top:1rem"><button id="btnSaveArticle" class="primary">Save article</button><button id="btnDeleteArticle" class="secondary">Delete</button><button id="btnCancelEditor" class="secondary">Cancel</button><button id="btnDownloadTxt">&#10141; TXT</button></div>
+</section>
+
+<section id="viewArticle" class="article" style="display:none">
+<h1 id="aTitle"></h1>
+<div class="meta" id="aMeta"></div>
+<div class="actions" id="aActions"></div>
+<div class="article-content" id="aContent"></div>
+<div id="aRelated" class="related"></div>
+</section>
+</main>
+</div>
+
+<div class="modal-overlay" id="modalSettings">
+<div class="modal">
+<h2>API Settings</h2>
+<div class="field"><label>Provider</label><select id="sProvider"><option value="openai">OpenAI (ChatGPT)</option><option value="mistral">Mistral AI</option><option value="nvidia">NVIDIA NIM</option><option value="custom">Custom endpoint</option></select></div>
+<div class="field"><label>Model</label><input id="sModel" type="text" placeholder="e.g. gpt-4o-mini / mistral-large-latest / meta/llama-3.1-8b-instruct"></div>
+<div class="field"><label>API Key</label><input id="sApiKey" type="password" placeholder="sk-... or your provider key"></div>
+<div class="field"><label>Custom base URL (optional)</label><input id="sBaseUrl" type="text" placeholder="https://your-proxy.example.com/v1/chat/completions"></div>
+<p class="hint">Your key is stored only in your browser (localStorage). It is never hardcoded and never sent to a third party. Direct browser calls to AI APIs may be blocked by CORS; if so, enter your own CORS proxy URL above.</p>
+<div class="modal-actions"><button id="btnSaveSettings" class="primary">Save</button><button id="btnCancelSettings" class="secondary">Cancel</button><button id="btnClearData" style="background:rgba(255,127,127,.15);color:#c44444">Clear all data</button></div>
+</div>
+</div>
+
+<script>
+const DB_NAME='custom-wikipedia';const DB_VER=1;const STORE='articles';
+const PROVIDERS={openai:{name:'OpenAI (ChatGPT)',url:'https://api.openai.com/v1/chat/completions',model:'gpt-4o-mini'},mistral:{name:'Mistral AI',url:'https://api.mistral.ai/v1/chat/completions',model:'mistral-large-latest'},nvidia:{name:'NVIDIA NIM',url:'https://integrate.api.nvidia.com/v1/chat/completions',model:'meta/llama-3.1-8b-instruct'},custom:{name:'Custom',url:'',model:''}};
+const SYSTEM='You are a world-class expert creating Wikipedia-style articles. Respond ONLY with JSON: {"title":"...","content":"HTML","sections":["..."],"category":"...","relatedTopics":["..."]}. Neutral, encyclopedic, at least 4-6 sections, HTML tags (h2,h3,p,ul,li,strong,em).';
+let db=null,state={provider:'openai',apiKey:'',model:'',baseUrl:'',articles:[],view:'welcome',current:null};
+const els={welcome:document.getElementById('viewWelcome'),editor:document.getElementById('viewEditor'),article:document.getElementById('viewArticle'),domainList:document.getElementById('domainList'),articleList:document.getElementById('articleList'),fDomain:document.getElementById('fDomain'),fTopic:document.getElementById('fTopic'),fTitle:document.getElementById('fTitle'),fContent:document.getElementById('fContent'),aTitle:document.getElementById('aTitle'),aMeta:document.getElementById('aMeta'),aContent:document.getElementById('aContent'),aActions:document.getElementById('aActions'),aRelated:document.getElementById('aRelated'),sProvider:document.getElementById('sProvider'),sModel:document.getElementById('sModel'),sApiKey:document.getElementById('sApiKey'),sBaseUrl:document.getElementById('sBaseUrl')};
+
+function idb(){return new Promise(function(res,rej){var r=indexedDB.open(DB_NAME,DB_VER);r.onupgradeneeded=function(){var d=r.result;var s=d.createObjectStore(STORE,{keyPath:'id'});s.createIndex('domain','domain',{unique:false});s.createIndex('topic','topic',{unique:false});s.createIndex('updatedAt','updatedAt',{unique:false})};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+function dbPut(a){return new Promise(function(res,rej){var t=db.transaction(STORE,'readwrite');t.objectStore(STORE).put(a);t.oncomplete=function(){res()};t.onerror=function(){rej(t.error)}})}
+function dbGet(id){return new Promise(function(res,rej){var t=db.transaction(STORE,'readonly');var q=t.objectStore(STORE).get(id);q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}})}
+function dbAll(){return new Promise(function(res,rej){var t=db.transaction(STORE,'readonly');var q=t.objectStore(STORE).getAll();q.onsuccess=function(){res(q.result.sort(function(x,y){return y.updatedAt-x.updatedAt}))};q.onerror=function(){rej(q.error)}})}
+function dbDel(id){return new Promise(function(res,rej){var t=db.transaction(STORE,'readwrite');t.objectStore(STORE)['delete'](id);t.oncomplete=function(){res()};t.onerror=function(){rej(t.error)}})}
+
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]})}
+function genId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,9)}
+function now(){return Date.now()}
+function loadSettings(){try{var s=JSON.parse(localStorage.getItem('wiki_settings')||'{}');state.provider=s.provider||'openai';state.apiKey=s.apiKey||'';state.model=s.model||'';state.baseUrl=s.baseUrl||''}catch(e){}}
+function saveSettings(){localStorage.setItem('wiki_settings',JSON.stringify({provider:state.provider,apiKey:state.apiKey,model:state.model,baseUrl:state.baseUrl}))}
+function clearAll(){localStorage.removeItem('wiki_settings');if(db){db.close();}indexedDB.deleteDatabase(DB_NAME);location.reload()}
+function providerCfg(){var p=PROVIDERS[state.provider];return{url:state.baseUrl||p.url,model:state.model||p.model,name:p.name}}
+function buildBody(prompt){var pc=providerCfg();return{model:pc.model,messages:[{role:'system',content:SYSTEM},{role:'user',content:prompt}],temperature:0.3,max_tokens:3000}}
+function headers(){var h={'Content-Type':'application/json'};if(state.apiKey)h['Authorization']='Bearer '+state.apiKey;return h}
+
+async function generate(topic,domain){
+els.welcome.style.display='none';els.editor.style.display='none';els.article.style.display='none';
+var loading=document.createElement('div');loading.className='empty';loading.innerHTML='<h2>Generating article...</h2><p>Topic: '+esc(topic)+'</p>';document.getElementById('main').appendChild(loading);
+try{
+var pc=providerCfg();
+var resp=await fetch(pc.url,{method:'POST',headers:headers(),body:JSON.stringify(buildBody('Create a comprehensive Wikipedia-style article about: "'+topic+'". Domain: '+(domain||'General')+'. Include introduction, history, key concepts, current relevance, conclusion. Use HTML tags.'))});
+if(!resp.ok)throw new Error('HTTP '+resp.status+' - check your API key and provider.');
+var json=await resp.json();
+var text='';
+if(json.choices&&json.choices[0]&&json.choices[0].message)text=json.choices[0].message.content;
+else if(json.candidates&&json.candidates[0]&&json.candidates[0].content)text=json.candidates[0].content.parts[0].text;
+else throw new Error('No content in provider response.');
+var article;
+try{article=JSON.parse(text)}catch(e){article={title:topic,content:'<p>'+esc(text)+'</p>',sections:[],category:domain||'General',relatedTopics:[]}}
+article.id=genId();article.domain=domain||'General';article.topic=topic;article.provider=state.provider;model=pc.model;article.createdAt=now();article.updatedAt=now();
+await dbPut(article);
+await loadArticles();
+loading.remove();
+showArticle(article.id);
+}catch(e){loading.remove();showError(e.message)}
+}
+
+function showArticle(id){
+var a=state.articles.find(function(x){return x.id===id})||null;if(!a)return;
+state.current=a;
+els.aTitle.textContent=a.title||a.topic;
+els.aMeta.innerHTML='<span>&#128213; '+esc(a.domain)+'</span><span>&#128196; '+esc(a.topic)+'</span><span>&#129497; '+esc(a.provider)+' / '+esc(a.model)+'</span>';
+els.aContent.innerHTML=safeHtml(a.content||'');
+els.aRelated.innerHTML='';
+if(a.relatedTopics&&a.relatedTopics.length){
+var html='<h3>Related</h3>';
+for(var i=0;i<a.relatedTopics.length;i++){
+var t=a.relatedTopics[i];
+html+='<span class="related-chip">'+esc(t)+'</span>';
+}
+els.aRelated.innerHTML=html;
+}
+els.aActions.innerHTML='<button class="primary" onclick="editArticle(\''+a.id+'\')">&#9998; Edit</button><button class="secondary" onclick="deleteArticle(\''+a.id+'\')">&#128465; Delete</button><button class="secondary" onclick="downloadTxt(\''+a.id+'\')">&#10141; TXT</button>';
+els.welcome.style.display='none';els.editor.style.display='none';els.article.style.display='';window.scrollTo(0,0)
+}
+function editArticle(id){
+var a=state.articles.find(function(x){return x.id===id});
+els.fDomain.value=a.domain;els.fTopic.value=a.topic;els.fTitle.value=a.title||'';els.fContent.value=a.content||'';
+document.getElementById('editorTitle').textContent='Edit article';
+els.welcome.style.display='none';els.article.style.display='none';els.editor.style.display='';els.fDomain.focus()
+}
+function newArticle(){
+els.fDomain.value='';els.fTopic.value='';els.fTitle.value='';els.fContent.value='';
+document.getElementById('editorTitle').textContent='New article';
+els.welcome.style.display='none';els.article.style.display='none';els.editor.style.display='';els.fDomain.focus()
+}
+function saveArticle(){
+var a={id:state.current?state.current.id:genId(),domain:els.fDomain.value.trim()||'General',topic:els.fTopic.value.trim()||'Untitled',title:els.fTitle.value.trim()||els.fTopic.value.trim(),content:els.fContent.value.trim(),provider:state.provider,model:state.model,createdAt:state.current?state.current.createdAt:now(),updatedAt:now()};
+if(!a.topic)return alert('Topic required');
+dbPut(a).then(function(){loadArticles();showArticle(a.id)})
+}
+function deleteArticle(id){
+if(!confirm('Delete this article?'))return;
+dbDel(id).then(function(){loadArticles();showWelcome()})
+}
+function downloadTxt(id){
+var a=state.articles.find(function(x){return x.id===id});if(!a)return;
+var txt=a.title+'\n'+'='.repeat(a.title.length)+'\n\nDomain: '+a.domain+'\nTopic: '+a.topic+'\nProvider: '+a.provider+' / '+a.model+'\n\n'+plainText(a.content);
+var b=new Blob([txt],{type:'text/plain'});var u=URL.createObjectURL(b);var e=document.createElement('a');e.href=u;e.download=(a.title||'article').replace(/[^a-z0-9]/gi,'_')+'.txt';e.click();URL.revokeObjectURL(u)}
+function safeHtml(h){var d=new DOMParser().parseFromString('<body>'+(h||'')+'</body>','text/html');d.querySelectorAll('script,style,iframe,object,embed,link,meta,form,base').forEach(function(n){n.remove()});d.querySelectorAll('*').forEach(function(n){Array.prototype.slice.call(n.attributes).forEach(function(at){var nm=at.name.toLowerCase(),v=(at.value||'').replace(/\s/g,'').toLowerCase();if(nm.indexOf('on')===0||((nm==='href'||nm==='src'||nm==='xlink:href')&&(v.indexOf('javascript:')===0||v.indexOf('data:text/html')===0)))n.removeAttribute(at.name)})});return d.body.innerHTML}
+function plainText(h){var s=(h||'').replace(/<\/(p|h[1-6]|li|div|blockquote|tr)>/gi,'\n').replace(/<br\s*\/?>/gi,'\n');var d=new DOMParser().parseFromString('<body>'+s+'</body>','text/html');return (d.body.textContent||'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()}
+function showWelcome(){els.welcome.style.display='';els.editor.style.display='none';els.article.style.display='none';window.scrollTo(0,0)}
+function showError(m){els.welcome.innerHTML='<div class="empty"><h2>Error</h2><p style="color:#c44444">'+esc(m)+'</p><button class="primary" onclick="location.reload()">Reload</button></div>';els.welcome.style.display='';els.editor.style.display='none';els.article.style.display='none'}
+function renderSidebar(){
+var byDomain={};state.articles.forEach(function(a){(byDomain[a.domain]=byDomain[a.domain]||[]).push(a)});
+var domains=Object.keys(byDomain).sort();
+var dl='';for(var i=0;i<domains.length;i++){var d=domains[i];dl+='<li>'+esc(d)+' <span style="float:right;opacity:.6">'+byDomain[d].length+'</span></li>'}
+els.domainList.innerHTML=dl;
+var al='';for(var i=0;i<state.articles.length;i++){var a=state.articles[i];var act=state.current&&state.current.id===a.id?' class="active"':'';al+='<li'+act+'>'+esc(a.title||a.topic)+'</li>'}
+els.articleList.innerHTML=al
+}
+async function loadArticles(){try{state.articles=await dbAll()}catch(e){state.articles=[]}renderSidebar()}
+function init(){
+loadSettings();els.sProvider.value=state.provider;els.sModel.value=state.model;els.sApiKey.value=state.apiKey;els.sBaseUrl.value=state.baseUrl;
+idb().then(function(d){db=d;loadArticles();showWelcome()});
+document.getElementById('btnSettings').onclick=function(){document.getElementById('modalSettings').classList.add('visible')};
+document.getElementById('btnTheme').onclick=function(){document.body.classList.toggle('dark');document.getElementById('btnTheme').textContent=document.body.classList.contains('dark')?'&#9728;':'&#127764;'};
+document.getElementById('btnNewTopic').onclick=newArticle;
+document.getElementById('btnSaveArticle').onclick=saveArticle;
+document.getElementById('btnDeleteArticle').onclick=function(){if(state.current)deleteArticle(state.current.id)};
+document.getElementById('btnCancelEditor').onclick=showWelcome;
+document.getElementById('btnDownloadTxt').onclick=function(){if(state.current)downloadTxt(state.current.id)};
+document.getElementById('btnSaveSettings').onclick=function(){state.provider=els.sProvider.value;state.model=els.sModel.value;state.apiKey=els.sApiKey.value;state.baseUrl=els.sBaseUrl.value;saveSettings();document.getElementById('modalSettings').classList.remove('visible')};
+document.getElementById('btnCancelSettings').onclick=function(){document.getElementById('modalSettings').classList.remove('visible')};
+document.getElementById('btnClearData').onclick=clearAll;
+document.getElementById('tabEdit').onclick=function(){document.getElementById('tabEdit').classList.add('active');document.getElementById('tabPreview').classList.remove('active')};
+document.getElementById('tabPreview').onclick=function(){document.getElementById('tabPreview').classList.add('active');document.getElementById('tabEdit').classList.remove('active')};
+}
+window.generateArticle=generate;
+window.editArticle=editArticle;
+window.deleteArticle=deleteArticle;
+window.downloadTxt=downloadTxt;
+document.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
