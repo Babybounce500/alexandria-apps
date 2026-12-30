@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reinforcement Learning</title>
+<style>
+:root{--bg:#0b1320;--card:#111c2e;--text:#e8eef7;--accent:#4fe3d0;--muted:#9fb0d1;--agent:#ffd83d;--goal:#4fe3d0;--obstacle:#22304a;}
+@media (prefers-color-scheme: light){:root{--bg:#f2f6fb;--card:#ffffff;--text:#132036;--accent:#00756a;--muted:#5b6b88;--agent:#8a5a00;--goal:#00756a;--obstacle:#c9d6e8;}}
+* {box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;overflow-x:hidden;}
+body{padding:8px;}
+.app{max-width:360px;margin:0 auto;}
+.eyebrow{color:var(--accent);font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:0 0 6px 0;}
+h1{font-size:1.05rem;margin:0 0 4px 0;color:var(--text);}
+.sub{font-size:.8rem;color:var(--muted);margin-bottom:8px;}
+.panel{background:var(--card);padding:8px;border-radius:8px;margin-bottom:8px;border:1px solid #22304a;}
+.canvas-wrap{display:flex;flex-direction:column;gap:6px;align-items:center;}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;max-width:240px;}
+.cell{width:40px;height:40px;border:1px solid #22304a;border-radius:6px;cursor:pointer;position:relative;background:#070d15;}
+.cell.goal{background:var(--goal);box-shadow:0 0 10px rgba(79,227,208,.4);}
+.cell.obstacle{background:var(--obstacle);}
+.cell.start{background:rgba(255,255,255,.15);}
+.cell.agent{background:var(--agent);color:#050a0f;font-weight:800;font-size:1.1rem;display:grid;place-items:center;}
+.cell.drag{opacity:.6;}
+.cell:active{filter:brightness(1.3);}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:7px;flex-wrap:wrap;}
+.mode{display:flex;gap:4px;flex-wrap:wrap;}
+.mode button{font-size:.72rem;padding:4px 8px;}
+label{font-size:.78rem;color:var(--muted);flex:1;min-width:80px;}
+button{background:var(--accent);color:#050a0f;border:none;padding:5px 10px;border-radius:6px;font-size:.8rem;cursor:pointer;font-weight:700;}
+button:disabled{opacity:.5;cursor:not-allowed;}
+button.secondary{background:transparent;color:var(--text);border:1px solid var(--muted);}
+.prediction{background:var(--card);padding:8px;border-radius:6px;margin-bottom:8px;font-size:.8rem;border:1px solid #22304a;}
+.prediction button{margin-left:auto;}
+.options label{display:block;font-size:.72rem;color:var(--muted);margin:1px 0;}
+.result{font-size:.8rem;margin-top:7px;min-height:1.2em;}
+.challenge{font-size:.78rem;color:var(--muted);margin-top:7px;}
+.why{font-size:.8rem;color:var(--text);margin-top:6px;}
+.source{font-size:.72rem;color:var(--muted);margin-top:8px;border-top:1px solid #22304a;padding-top:6px;}
+.source strong{color:var(--text);}
+.small{font-size:.72rem;color:var(--muted);}
+.tour{position:fixed;inset:0;background:rgba(7,13,21,.85);z-index:40;display:none;flex-direction:column;}
+.tour.visible{display:flex;}
+.tour-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.35);}
+.tour-content{position:relative;z-index:45;background:var(--card);width:min(340px,92vw);max-height:88vh;overflow-y:auto;margin:auto;padding:12px;border-radius:10px;border:1px solid #22304a;overflow-x:hidden;}
+.tour-step{font-size:.82rem;color:var(--text);margin-bottom:10px;line-height:1.45;}
+.tour-counter{font-size:.7rem;color:var(--accent);font-weight:800;margin-bottom:6px;}
+.tour-nav{display:flex;gap:6px;justify-content:space-between;}
+.tour-nav button{font-size:.75rem;padding:4px 8px;}
+.tour-target{position:relative;}
+.tour-target::after{content:"";position:absolute;inset:-3px;border:2px solid var(--accent);border-radius:8px;pointer-events:none;opacity:0;}
+.tour-target.highlighted::after{opacity:1;}
+.skip-link{position:absolute;top:-5rem;left:1rem;z-index:10;padding:.65rem 1rem;border-radius:8px;background:var(--accent);color:var(--bg-deep,#070d15);font-weight:700;}
+.skip-link:focus{top:1rem;}
+@media (prefers-reduced-motion: reduce){* {animation:none !important;transition:none !important;}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the app</a>
+<div class="app" id="main">
+<p class="eyebrow">Alexandria · AI · Reinforcement Learning</p>
+<h1>Reinforcement Learning</h1>
+<p class="sub">After this you can explain how an agent learns the best path to a goal through Q-Learning from rewards.</p>
+
+<button id="btnStartTour" type="button">Start tour</button>
+
+<div class="panel prediction">
+<p><strong>Prediction:</strong> After training, does the agent find the shortest path to the goal?</p>
+<div class="options">
+<label><input type="radio" name="pred" value="yes" checked> Yes, the shortest path</label>
+<label><input type="radio" name="pred" value="no"> No, a random path</label>
+<label><input type="radio" name="pred" value="same"> It stays put</label>
+</div>
+<button id="showPred">Show answer after experiment</button>
+</div>
+
+<div class="panel">
+<div class="canvas-wrap">
+<div id="grid" class="grid" role="grid" aria-label="4x4 grid with agent and goal"></div>
+<div class="mode">
+<button id="btnModeStart" type="button" class="mode-btn active" data-mode="start">Start</button>
+<button id="btnModeGoal" type="button" class="mode-btn" data-mode="goal">Goal</button>
+<button id="btnModeObs" type="button" class="mode-btn" data-mode="obstacle">Obstacle</button>
+<button id="btnModeNone" type="button" class="mode-btn secondary" data-mode="none">Empty</button>
+</div>
+<p class="small">Click to place · Drag start/goal/obstacle to move · Train then run</p>
+</div>
+</div>
+
+<div class="row"><button id="btnTrain" class="secondary">Train (1000 episodes)</button><button id="btnRun" class="secondary">Run agent</button><button id="btnClear" class="secondary">Reset</button></div>
+
+<div id="result" class="result"></div>
+<div id="challenge" class="challenge"></div>
+<div id="why" class="why"></div>
+<div class="source">
+Source: Alexandria article "Reinforcement learning" — small grid with reward, agent learns the best path. <strong>[VERIFY]</strong> check exact article URL in the catalog.
+</div>
+</div>
+
+<div class="tour" id="tour" role="dialog" aria-modal="true" aria-label="Guided tour">
+<div class="tour-backdrop"></div>
+<div class="tour-content">
+<div class="tour-counter" id="tourCounter">1 / 4</div>
+<div class="tour-step" id="tourStep"></div>
+<div class="tour-nav">
+<button id="tourPrev" type="button">Back</button>
+<button id="tourNext" type="button">Next</button>
+<button id="tourSkip" type="button">Skip</button>
+</div>
+</div>
+</div>
+
+<script>
+const COLS=4,ROWS=4;
+const gridEl=document.getElementById('grid');
+const resultEl=document.getElementById('result');const challengeEl=document.getElementById('challenge');const whyEl=document.getElementById('why');
+const showPredBtn=document.getElementById('showPred');
+const tourEl=document.getElementById('tour');const tourStepEl=document.getElementById('tourStep');const tourCounterEl=document.getElementById('tourCounter');
+const btnStartTour=document.getElementById('btnStartTour');
+const tourPrevBtn=document.getElementById('tourPrev');const tourNextBtn=document.getElementById('tourNext');const tourSkipBtn=document.getElementById('tourSkip');
+
+let start=0, goal=15, obstacles=new Set();
+let mode='start';
+let Q=[];
+let agentPos=start;
+let trained=false;
+let dragSource=null; // index being dragged
+
+const DIRS=[{dr:-1,dc:0},{dr:0,dc:1},{dr:1,dc:0},{dr:0,dc:-1}];
+
+function idx(r,c){return r*COLS+c;}
+function posOf(i){return {r:Math.floor(i/COLS),c:i%COLS};}
+function cellRole(i){
+  if(i===start)return 'start';
+  if(i===goal)return 'goal';
+  if(obstacles.has(i))return 'obstacle';
+  return null;
+}
+function setRole(i,role){
+  if(role==='start'){if(start!==i){start=i;}return;}
+  if(role==='goal'){if(goal!==i){goal=i;}return;}
+  if(role==='obstacle'){obstacles.add(i);return;}
+  if(role===null){obstacles.delete(i);return;}
+}
+function clearRole(i){
+  if(i===start)start=-1;
+  if(i===goal)goal=-1;
+  obstacles.delete(i);
+}
+
+function buildGrid(){
+  gridEl.innerHTML='';
+  for(let i=0;i<COLS*ROWS;i++){
+    const cell=document.createElement('div');
+    cell.className='cell';
+    cell.setAttribute('role','gridcell');
+    cell.setAttribute('tabindex','0');
+    cell.onpointerdown=(e)=>{
+      const role=cellRole(i);
+      if(role)dragSource=i;
+    };
+    cell.onclick=()=>{
+      if(mode==='start'){clearRole(start);start=i;trained=false;}
+      else if(mode==='goal'){clearRole(goal);goal=i;trained=false;}
+      else if(mode==='obstacle'){obstacles.has(i)?obstacles.delete(i):obstacles.add(i);trained=false;}
+      else{clearRole(i);trained=false;}
+      render();
+    };
+    cell.onkeydown=(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cell.onclick();}};
+    gridEl.append(cell);
+  }
+}
+function render(){
+  for(let i=0;i<COLS*ROWS;i++){
+    const c=gridEl.children[i];
+    let cls='cell';
+    if(i===goal)cls+=' goal';
+    if(obstacles.has(i))cls+=' obstacle';
+    if(i===start)cls+=' start';
+    if(i===agentPos && trained)cls+=' agent';
+    if(i===dragSource)cls+=' drag';
+    c.className=cls;
+    c.textContent=(i===agentPos && trained)?'🤖':'';
+  }
+}
+
+function initQ(){
+  Q=Array(COLS*ROWS).fill(0).map(()=>Array(4).fill(0));
+}
+function neighbors(i){
+  const {r,c}=posOf(i);const res=[];
+  for(let a=0;a<4;a++){
+    const nr=r+DIRS[a].dr,nc=c+DIRS[a].dc;
+    if(nr<0||nr>=ROWS||nc<0||nc>=COLS){res.push(null);continue;}
+    const ni=idx(nr,nc);
+    res.push(obstacles.has(ni)?null:ni);
+  }
+  return res;
+}
+function reward(i){
+  if(i===goal)return 10;
+  if(obstacles.has(i))return -5;
+  return -1;
+}
+
+function train(episodes=1000){
+  const alpha=0.2,gamma=0.9,eps=0.2;
+  for(let e=0;e<episodes;e++){
+    let s=start;
+    for(let step=0;step<50;step++){
+      const nbs=neighbors(s);
+      const valid=nbs.map((v,i)=>v!==null?i:-1).filter(v=>v>=0);
+      if(valid.length===0)break;
+      let a;
+      if(Math.random()<eps) a=valid[Math.floor(Math.random()*valid.length)];
+      else{
+        let best=valid[0],bestV=Q[s][best];
+        for(const v of valid){if(Q[s][v]>bestV){bestV=Q[s][v];best=v;}}
+        a=best;
+      }
+      const ns=nbs[a];if(ns===null)break;
+      const r=reward(ns);
+      let maxQ=0;
+      const nNbs=neighbors(ns);
+      const nValid=nNbs.map((v,i)=>v!==null?i:-1).filter(v=>v>=0);
+      if(nValid.length>0)maxQ=Math.max(...nValid.map(v=>Q[ns][v]));
+      Q[s][a]+=alpha*(r+gamma*maxQ-Q[s][a]);
+      s=ns;
+      if(s===goal)break;
+    }
+  }
+  trained=true;
+}
+
+function runAgent(){
+  if(!trained){resultEl.textContent='Train first.';return;}
+  agentPos=start;let steps=0;
+  while(agentPos!==goal && steps<50){
+    const nbs=neighbors(agentPos);
+    const valid=nbs.map((v,i)=>v!==null?i:-1).filter(v=>v>=0);
+    if(valid.length===0)break;
+    let best=valid[0],bestV=Q[agentPos][best];
+    for(const v of valid){if(Q[agentPos][v]>bestV){bestV=Q[agentPos][v];best=v;}}
+    agentPos=nbs[best];steps++;
+  }
+  render();
+  resultEl.textContent='The agent reached the goal in '+steps+' step(s).';
+  challengeEl.textContent='Challenge: Place start, goal and obstacles so the agent reaches the goal in ≤ 6 steps. Goal: path length ≤ 6.';
+}
+
+function explain(){
+  resultEl.textContent='Q-Learning updates Q(s,a). The agent picks the action with the highest expected future reward and improves by trial and error.';
+}
+
+buildGrid();initQ();render();
+
+// Mode buttons
+const modeBtns=document.querySelectorAll('.mode-btn');
+modeBtns.forEach(b=>{
+  b.addEventListener('click',()=>{
+    modeBtns.forEach(x=>{x.classList.remove('active');x.classList.remove('secondary');});
+    b.classList.add('active');
+    mode=b.dataset.mode;
+    if(mode!=='start'&&mode!=='goal'&&mode!=='obstacle'){b.classList.add('secondary');}
+  });
+});
+
+// Drag: move start/goal/obstacle
+window.addEventListener('pointermove',(e)=>{
+  if(dragSource===null)return;
+  const r=gridEl.getBoundingClientRect();
+  const col=Math.floor((e.clientX-r.left)/(r.right-r.left)*COLS);
+  const row=Math.floor((e.clientY-r.top)/(r.bottom-r.top)*ROWS);
+  const target=idx(clamp(row,0,ROWS-1),clamp(col,0,COLS-1));
+  if(target===dragSource)return;
+  const role=cellRole(dragSource);
+  clearRole(dragSource);
+  if(role==='start'){start=target;}
+  else if(role==='goal'){goal=target;}
+  else if(role==='obstacle'){obstacles.add(target);}
+  trained=false;
+  render();
+});
+window.addEventListener('pointerup',()=>{dragSource=null;});
+window.addEventListener('pointercancel',()=>{dragSource=null;});
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+
+document.getElementById('btnTrain').addEventListener('click',()=>{train();render();resultEl.textContent='Training complete ('+1000+' episodes).';explain();});
+document.getElementById('btnRun').addEventListener('click',runAgent);
+document.getElementById('btnClear').addEventListener('click',()=>{
+  start=0;goal=15;obstacles.clear();trained=false;agentPos=start;initQ();render();resultEl.textContent='';challengeEl.textContent='';
+});
+
+function showPrediction(){
+  const choice=document.querySelector('input[name="pred"]:checked').value;
+  if(!trained){resultEl.textContent='Train first.';return;}
+  agentPos=start;let steps=0;
+  while(agentPos!==goal && steps<50){
+    const nbs=neighbors(agentPos);
+    const valid=nbs.map((v,i)=>v!==null?i:-1).filter(v=>v>=0);
+    if(valid.length===0)break;
+    let best=valid[0],bestV=Q[agentPos][best];
+    for(const v of valid){if(Q[agentPos][v]>bestV){bestV=Q[agentPos][v];best=v;}}
+    agentPos=nbs[best];steps++;
+  }
+  const right=(choice==='yes' && steps<=8)||(choice==='no' && steps>8)||(choice==='same');
+  render();
+  resultEl.textContent='Prediction "'+choice+'": '+(right?'correct':'incorrect')+'. Path length: '+steps+' steps.';
+}
+showPredBtn.addEventListener('click',showPrediction);
+challengeEl.textContent='Challenge: Place start, goal and obstacles. Goal: agent reaches goal in ≤ 6 steps.';
+whyEl.textContent='Why it matters: Reinforcement learning powers robots, game recommendations and autonomous driving — an agent learns by trying and receiving rewards, without a pre-defined target.';
+
+// ---------- Guided tour ----------
+const tourSteps=[
+  {target:'#grid',text:'Place start, goal and obstacles; then train the agent.'},
+  {target:'#grid',text:'Drag start, goal or obstacle cells to move them live.'},
+  {target:'#btnTrain',text:'Train runs Q-Learning over many episodes to learn values.'},
+  {target:'#btnRun',text:'Run lets the agent follow the learned best path to the goal.'}
+];
+let tourIndex=0;
+function showTourStep(){
+  document.querySelectorAll('.tour-target').forEach(el=>el.classList.remove('highlighted'));
+  tourCounterEl.textContent=(tourIndex+1)+' / '+tourSteps.length;
+  tourStepEl.textContent=tourSteps[tourIndex].text;
+  const el=document.querySelector(tourSteps[tourIndex].target);
+  if(el)el.classList.add('highlighted');
+  tourPrevBtn.disabled=tourIndex===0;
+  tourNextBtn.textContent=tourIndex===tourSteps.length-1?'Finish':'Next';
+}
+function startTour(){tourIndex=0;tourEl.classList.add('visible');showTourStep();}
+function nextStep(){if(tourIndex<tourSteps.length-1){tourIndex++;showTourStep();}else{endTour();}}
+function prevStep(){if(tourIndex>0){tourIndex--;showTourStep();}}
+function endTour(){tourEl.classList.remove('visible');document.querySelectorAll('.tour-target').forEach(el=>el.classList.remove('highlighted'));}
+
+btnStartTour.addEventListener('click',startTour);
+tourNextBtn.addEventListener('click',nextStep);
+tourPrevBtn.addEventListener('click',prevStep);
+tourSkipBtn.addEventListener('click',endTour);
+</script>
+</body>
+</html>

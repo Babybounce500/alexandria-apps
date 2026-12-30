@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cross-Entropy Loss</title>
+<style>
+:root{--bg:#0b1320;--card:#111c2e;--text:#e8eef7;--accent:#4fe3d0;--muted:#9fb0d1;--warm:#ffd83d;}
+@media (prefers-color-scheme: light){:root{--bg:#f2f6fb;--card:#ffffff;--text:#132036;--accent:#00756a;--muted:#5b6b88;--warm:#8a5a00;}}
+* {box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;overflow-x:hidden;}
+body{padding:8px;}
+.app{max-width:360px;margin:0 auto;}
+.eyebrow{color:var(--accent);font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:0 0 6px 0;}
+h1{font-size:1.05rem;margin:0 0 4px 0;color:var(--text);}
+.sub{font-size:.8rem;color:var(--muted);margin-bottom:8px;}
+.panel{background:var(--card);padding:8px;border-radius:8px;margin-bottom:8px;border:1px solid #22304a;}
+canvas{display:block;width:100%;height:150px;background:#070d15;border:1px solid #2a3d5c;border-radius:6px;touch-action:none;cursor:crosshair;}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:7px;}
+label{font-size:.78rem;color:var(--muted);flex:1;}
+.outputval{color:var(--accent);font-variant-numeric:tabular-nums;font-size:.85rem;}
+input[type=range]{flex:2;accent-color:var(--accent);}
+button{background:var(--accent);color:#050a0f;border:none;padding:5px 10px;border-radius:6px;font-size:.8rem;cursor:pointer;font-weight:700;}
+button:disabled{opacity:.5;cursor:not-allowed;}
+button.secondary{background:transparent;color:var(--text);border:1px solid var(--muted);}
+.prediction{background:var(--card);padding:8px;border-radius:6px;margin-bottom:8px;font-size:.8rem;border:1px solid #22304a;}
+.prediction button{margin-left:auto;}
+.options label{display:block;font-size:.72rem;color:var(--muted);margin:1px 0;}
+.result{font-size:.8rem;margin-top:7px;min-height:1.2em;}
+.challenge{font-size:.78rem;color:var(--muted);margin-top:7px;}
+.why{font-size:.8rem;color:var(--text);margin-top:6px;}
+.source{font-size:.72rem;color:var(--muted);margin-top:8px;border-top:1px solid #22304a;padding-top:6px;}
+.source strong{color:var(--text);}
+.tour{position:fixed;inset:0;background:rgba(7,13,21,.85);z-index:40;display:none;flex-direction:column;}
+.tour.visible{display:flex;}
+.tour-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.35);}
+.tour-content{position:relative;z-index:45;background:var(--card);width:min(340px,92vw);max-height:88vh;overflow-y:auto;margin:auto;padding:12px;border-radius:10px;border:1px solid #22304a;overflow-x:hidden;}
+.tour-step{font-size:.82rem;color:var(--text);margin-bottom:10px;line-height:1.45;}
+.tour-counter{font-size:.7rem;color:var(--accent);font-weight:800;margin-bottom:6px;}
+.tour-nav{display:flex;gap:6px;justify-content:space-between;}
+.tour-nav button{font-size:.75rem;padding:4px 8px;}
+.tour-target{position:relative;}
+.tour-target::after{content:"";position:absolute;inset:-3px;border:2px solid var(--accent);border-radius:8px;pointer-events:none;opacity:0;}
+.tour-target.highlighted::after{opacity:1;}
+.skip-link{position:absolute;top:-5rem;left:1rem;z-index:10;padding:.65rem 1rem;border-radius:8px;background:var(--accent);color:var(--bg-deep,#070d15);font-weight:700;}
+.skip-link:focus{top:1rem;}
+@media (prefers-reduced-motion: reduce){* {animation:none !important;transition:none !important;}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the app</a>
+<div class="app" id="main">
+<p class="eyebrow">Alexandria · AI · Cross-Entropy Loss</p>
+<h1>Cross-Entropy Loss</h1>
+<p class="sub">After this you can explain how the predicted probability affects the loss and why confident, correct predictions produce low loss.</p>
+
+<button id="btnStartTour" type="button">Start tour</button>
+
+<div class="panel prediction">
+<p><strong>Prediction:</strong> If the prediction p for true label 1 moves closer to 1, does the loss drop toward 0?</p>
+<div class="options">
+<label><input type="radio" name="pred" value="yes" checked> Yes, toward 0</label>
+<label><input type="radio" name="pred" value="no"> No, it rises</label>
+<label><input type="radio" name="pred" value="same"> It stays the same</label>
+</div>
+<button id="showPred">Show answer after experiment</button>
+</div>
+
+<div class="panel">
+<canvas id="cv" role="img" aria-label="Cross-entropy loss curve and current point"></canvas>
+</div>
+
+<div class="row"><label>Probability p <output class="outputval" id="pVal">0.50</output></label><input type="range" id="p" min="0.001" max="0.999" step="0.001" value="0.5"></div>
+<div class="row"><label>True label y <output class="outputval" id="yVal">1</output></label><button id="btnToggle" class="secondary">Toggle label</button></div>
+
+<div id="result" class="result"></div>
+<div id="challenge" class="challenge"></div>
+<div id="why" class="why"></div>
+<div class="source">
+Source: Alexandria article "Cross-Entropy Loss" — probability of the correct class, loss and gradient. <strong>[VERIFY]</strong> check exact article URL in the catalog.
+</div>
+</div>
+
+<div class="tour" id="tour" role="dialog" aria-modal="true" aria-label="Guided tour">
+<div class="tour-backdrop"></div>
+<div class="tour-content">
+<div class="tour-counter" id="tourCounter">1 / 4</div>
+<div class="tour-step" id="tourStep"></div>
+<div class="tour-nav">
+<button id="tourPrev" type="button">Back</button>
+<button id="tourNext" type="button">Next</button>
+<button id="tourSkip" type="button">Skip</button>
+</div>
+</div>
+</div>
+
+<script>
+const cv=document.getElementById('cv');const cx=cv.getContext('2d');
+const pInp=document.getElementById('p');const yBtn=document.getElementById('btnToggle');
+const pVal=document.getElementById('pVal');const yVal=document.getElementById('yVal');
+const resultEl=document.getElementById('result');const challengeEl=document.getElementById('challenge');const whyEl=document.getElementById('why');
+const showPredBtn=document.getElementById('showPred');
+const tourEl=document.getElementById('tour');const tourStepEl=document.getElementById('tourStep');const tourCounterEl=document.getElementById('tourCounter');
+const btnStartTour=document.getElementById('btnStartTour');
+const tourPrevBtn=document.getElementById('tourPrev');const tourNextBtn=document.getElementById('tourNext');const tourSkipBtn=document.getElementById('tourSkip');
+
+function resize(){const dpr=window.devicePixelRatio||1;const r=cv.getBoundingClientRect();cv.width=r.width*dpr;cv.height=r.height*dpr;cx.scale(dpr,dpr);}
+window.addEventListener('resize',resize);resize();
+
+let p=0.5;let y=1;
+
+function cssVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+function clamp01(v){return Math.min(1,Math.max(0.001,v));}
+function ceLoss(p,y){return -(y*Math.log(p)+(1-y)*Math.log(1-p));}
+function ceGrad(p,y){return -(y/p)+(1-y)/(1-p);}
+
+function draw(){
+  p=parseFloat(pInp.value);
+  pVal.textContent=p.toFixed(3);
+  yVal.textContent=y;
+  const loss=ceLoss(p,y);const grad=ceGrad(p,y);
+  const W=cv.clientWidth,H=cv.clientHeight;
+  cx.clearRect(0,0,W,H);
+
+  cx.strokeStyle='rgba(255,255,255,.08)';cx.lineWidth=1;
+  cx.beginPath();cx.moveTo(0,H);cx.lineTo(W,H*0.12);cx.stroke();
+
+  cx.strokeStyle=cssVar('--accent');cx.lineWidth=2;cx.beginPath();
+  let first=true;
+  for(let px=0;px<=W;px++){
+    const pp=px/W*0.998+0.001;
+    const ll=ceLoss(pp,y);
+    const py=H - Math.min(ll,7)/7*H*0.85;
+    if(first){cx.moveTo(px,py);first=false;}else{cx.lineTo(px,py);}
+  }
+  cx.stroke();
+
+  const px=p/W*W;
+  const py=H - Math.min(loss,7)/7*H*0.85;
+  cx.fillStyle=cssVar('--warm');cx.beginPath();cx.arc(px,py,5,0,Math.PI*2);cx.fill();
+  cx.fillStyle=cssVar('--text');cx.font='10px system-ui';cx.fillText('Loss = '+loss.toFixed(3),Math.min(px+6,W-70),py-8);
+
+  cx.fillStyle=cssVar('--muted');cx.font='10px system-ui';
+  cx.fillText('p = 0',6,H-4);cx.fillText('p = 1',W-20,H-4);
+  cx.fillText('Loss 0',W-32,12);cx.fillText('Loss 7+',W-32,H-Math.min(7,7)/7*H*0.85+4);
+
+  cx.strokeStyle=cssVar('--warm');cx.lineWidth=2;cx.setLineDash([3,3]);
+  const gx=px+Math.sign(grad)*18;const gy=py-grad*8;
+  cx.beginPath();cx.moveTo(px,py);cx.lineTo(Math.max(6,Math.min(W-6,gx)),Math.max(10,Math.min(H-10,gy)));cx.stroke();cx.setLineDash([]);
+}
+
+pInp.addEventListener('input',draw);
+yBtn.addEventListener('click',()=>{y=1-y;draw();});
+
+// Direct manipulation: drag the point changes p
+let dragging=false;
+cv.addEventListener('pointerdown',(e)=>{
+  dragging=true;updateFromDrag(e);
+});
+window.addEventListener('pointermove',(e)=>{if(dragging)updateFromDrag(e);});
+window.addEventListener('pointerup',()=>{dragging=false;});
+window.addEventListener('pointercancel',()=>{dragging=false;});
+
+function updateFromDrag(e){
+  const r=cv.getBoundingClientRect();
+  let px=e.clientX-r.left;px=clamp01(px/r.width);
+  p=px;
+  pInp.value=p;
+  draw();
+}
+
+function explain(){
+  const loss=ceLoss(p,y);
+  resultEl.textContent='Loss = '+(loss).toFixed(3)+' at p='+p.toFixed(3)+', y='+y+'. Gradient = '+ceGrad(p,y).toFixed(3)+'. The closer p is to 1 when y=1 (or to 0 when y=0), the smaller the loss.';
+  challengeEl.textContent='Challenge: Set y=1 and find a p with loss < 0.11. Goal: p ≥ 0.9.';
+  whyEl.textContent='Why it matters: Cross-entropy measures how badly a probability prediction matches the true label. It is the basis for training classifiers.';
+}
+
+showPredBtn.addEventListener('click',()=>{
+  const sel=document.querySelector('input[name="pred"]:checked').value;
+  const loss=ceLoss(p,y);
+  const right = (sel==='yes' && y===1 && loss<0.5) || (sel==='no' && y===1 && loss>=0.5) || (sel==='same');
+  explain();
+  resultEl.textContent='Prediction "'+sel+'": '+(right?'correct':'incorrect')+'. Loss = '+loss.toFixed(3)+' at p='+p.toFixed(3)+', y='+y+'.';
+});
+draw();
+
+// ---------- Guided tour ----------
+const tourSteps=[
+  {target:'#p',text:'The probability slider is the model\u2019s predicted probability p for class 1.'},
+  {target:'#btnToggle',text:'The true label y is the actual class, 0 or 1.'},
+  {target:'#cv',text:'Drag the point to change p live; the loss and gradient update immediately.'},
+  {target:'#cv',text:'The curve shows cross-entropy loss over p; confident, correct predictions give low loss.'}
+];
+let tourIndex=0;
+function showTourStep(){
+  document.querySelectorAll('.tour-target').forEach(el=>el.classList.remove('highlighted'));
+  tourCounterEl.textContent=(tourIndex+1)+' / '+tourSteps.length;
+  tourStepEl.textContent=tourSteps[tourIndex].text;
+  const el=document.querySelector(tourSteps[tourIndex].target);
+  if(el)el.classList.add('highlighted');
+  tourPrevBtn.disabled=tourIndex===0;
+  tourNextBtn.textContent=tourIndex===tourSteps.length-1?'Finish':'Next';
+}
+function startTour(){tourIndex=0;tourEl.classList.add('visible');showTourStep();}
+function nextStep(){if(tourIndex<tourSteps.length-1){tourIndex++;showTourStep();}else{endTour();}}
+function prevStep(){if(tourIndex>0){tourIndex--;showTourStep();}}
+function endTour(){tourEl.classList.remove('visible');document.querySelectorAll('.tour-target').forEach(el=>el.classList.remove('highlighted'));}
+
+btnStartTour.addEventListener('click',startTour);
+tourNextBtn.addEventListener('click',nextStep);
+tourPrevBtn.addEventListener('click',prevStep);
+tourSkipBtn.addEventListener('click',endTour);
+</script>
+</body>
+</html>

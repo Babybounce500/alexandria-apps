@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artificial Neuron</title>
+<style>
+:root{--bg:#0b1320;--card:#111c2e;--text:#e8eef7;--accent:#4fe3d0;--muted:#9fb0d1;}
+@media (prefers-color-scheme: light){:root{--bg:#f2f6fb;--card:#ffffff;--text:#132036;--accent:#00756a;--muted:#5b6b88;}}
+* {box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;overflow-x:hidden;}
+body{padding:8px;}
+.app{max-width:360px;margin:0 auto;}
+.eyebrow{color:var(--accent);font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:0 0 6px 0;}
+h1{font-size:1.05rem;margin:0 0 4px 0;color:var(--text);}
+.sub{font-size:.8rem;color:var(--muted);margin-bottom:8px;}
+.panel{background:var(--card);padding:8px;border-radius:8px;margin-bottom:8px;border:1px solid #22304a;}
+canvas{display:block;width:100%;height:150px;background:#070d15;border:1px solid #2a3d5c;border-radius:6px;touch-action:none;cursor:crosshair;}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:7px;}
+label{font-size:.78rem;color:var(--muted);flex:1;}
+.outputval{color:var(--accent);font-variant-numeric:tabular-nums;font-size:.85rem;}
+input[type=range]{flex:2;accent-color:var(--accent);}
+button{background:var(--accent);color:#050a0f;border:none;padding:5px 10px;border-radius:6px;font-size:.8rem;cursor:pointer;font-weight:700;}
+button:disabled{opacity:.5;cursor:not-allowed;}
+button.secondary{background:transparent;color:var(--text);border:1px solid var(--muted);}
+.prediction{background:var(--card);padding:8px;border-radius:6px;margin-bottom:8px;font-size:.8rem;border:1px solid #22304a;}
+.prediction button{margin-left:auto;}
+.options label{display:block;font-size:.72rem;color:var(--muted);margin:1px 0;}
+.result{font-size:.8rem;margin-top:7px;min-height:1.2em;}
+.challenge{font-size:.78rem;color:var(--muted);margin-top:7px;}
+.why{font-size:.8rem;color:var(--text);margin-top:6px;}
+.source{font-size:.72rem;color:var(--muted);margin-top:8px;border-top:1px solid #22304a;padding-top:6px;}
+.source strong{color:var(--text);}
+.tour{position:fixed;inset:0;background:rgba(7,13,21,.85);z-index:40;display:none;flex-direction:column;}
+.tour.visible{display:flex;}
+.tour-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.35);}
+.tour-content{position:relative;z-index:45;background:var(--card);width:min(340px,92vw);max-height:88vh;overflow-y:auto;margin:auto;padding:12px;border-radius:10px;border:1px solid #22304a;overflow-x:hidden;}
+.tour-step{font-size:.82rem;color:var(--text);margin-bottom:10px;line-height:1.45;}
+.tour-counter{font-size:.7rem;color:var(--accent);font-weight:800;margin-bottom:6px;}
+.tour-nav{display:flex;gap:6px;justify-content:space-between;}
+.tour-nav button{font-size:.75rem;padding:4px 8px;}
+.tour-target{position:relative;}
+.tour-target::after{content:"";position:absolute;inset:-3px;border:2px solid var(--accent);border-radius:8px;pointer-events:none;opacity:0;transition:opacity .2s;}
+.tour-target.highlighted::after{opacity:1;}
+.skip-link{position:absolute;top:-5rem;left:1rem;z-index:10;padding:.65rem 1rem;border-radius:8px;background:var(--accent);color:var(--bg-deep,#070d15);font-weight:700;}
+.skip-link:focus{top:1rem;}
+@media (prefers-reduced-motion: reduce){* {animation:none !important;transition:none !important;}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the app</a>
+<div class="app" id="main">
+<p class="eyebrow">Alexandria · AI · Artificial neuron</p>
+<h1>Artificial Neuron</h1>
+<p class="sub">After this you can explain how a neuron computes its output from inputs, weights, bias and an activation function.</p>
+
+<button id="btnStartTour" type="button">Start tour</button>
+
+<div class="panel prediction">
+<p><strong>Prediction:</strong> If you increase the weight, does the output rise above the threshold 0.5?</p>
+<div class="options">
+<label><input type="radio" name="pred" value="yes" checked> Yes, it rises above 0.5</label>
+<label><input type="radio" name="pred" value="no"> No, it stays below 0.5</label>
+<label><input type="radio" name="pred" value="depend"> It depends on the bias</label>
+</div>
+<button id="showPred">Show answer after experiment</button>
+</div>
+
+<div class="panel">
+<canvas id="cv" role="img" aria-label="Neuron output and sigmoid curve"></canvas>
+</div>
+
+<div class="row"><label>Input x <output class="outputval" id="xVal">1.00</output></label><input type="range" id="x" min="-3" max="3" step="0.1" value="1"></div>
+<div class="row"><label>Weight w <output class="outputval" id="wVal">1.00</output></label><input type="range" id="w" min="-3" max="3" step="0.1" value="1"></div>
+<div class="row"><label>Bias b <output class="outputval" id="bVal">0.00</output></label><input type="range" id="b" min="-3" max="3" step="0.1" value="0"></div>
+<div class="row"><label>Activation <select id="act"><option value="sigmoid">Sigmoid</option><option value="relu">ReLU</option><option value="step">Step function</option><option value="linear">Linear</option></select></label></div>
+
+<div id="result" class="result"></div>
+<div id="challenge" class="challenge"></div>
+<div id="why" class="why"></div>
+<div class="source">
+Source: Alexandria article "Artificial neuron (Artificial neuron)" — weights, bias and activation function. <strong>[VERIFY]</strong> check exact article URL in the catalog.
+</div>
+</div>
+
+<div class="tour" id="tour" role="dialog" aria-modal="true" aria-label="Guided tour">
+<div class="tour-backdrop"></div>
+<div class="tour-content">
+<div class="tour-counter" id="tourCounter">1 / 4</div>
+<div class="tour-step" id="tourStep"></div>
+<div class="tour-nav">
+<button id="tourPrev" type="button">Back</button>
+<button id="tourNext" type="button">Next</button>
+<button id="tourSkip" type="button">Skip</button>
+</div>
+</div>
+</div>
+
+<script>
+const cv=document.getElementById('cv');const cx=cv.getContext('2d');
+const xInp=document.getElementById('x');const wInp=document.getElementById('w');const bInp=document.getElementById('b');const actInp=document.getElementById('act');
+const xVal=document.getElementById('xVal');const wVal=document.getElementById('wVal');const bVal=document.getElementById('bVal');
+const resultEl=document.getElementById('result');const challengeEl=document.getElementById('challenge');const whyEl=document.getElementById('why');
+const showPredBtn=document.getElementById('showPred');
+const tourEl=document.getElementById('tour');const tourStepEl=document.getElementById('tourStep');const tourCounterEl=document.getElementById('tourCounter');
+const btnStartTour=document.getElementById('btnStartTour');
+const tourPrevBtn=document.getElementById('tourPrev');const tourNextBtn=document.getElementById('tourNext');const tourSkipBtn=document.getElementById('tourSkip');
+
+function resize(){const dpr=window.devicePixelRatio||1;const r=cv.getBoundingClientRect();cv.width=r.width*dpr;cv.height=r.height*dpr;cx.scale(dpr,dpr);}
+window.addEventListener('resize',resize);resize();
+
+let x=1,w=1,b=0,kind='sigmoid';
+
+function cssVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+function sigmoid(z){return 1/(1+Math.exp(-z));}
+function activate(z,kind){if(kind==='sigmoid')return sigmoid(z);if(kind==='relu')return Math.max(0,z);if(kind==='step')return z>0?1:0;if(kind==='linear')return z;return z;}
+function compute(x,w,b,kind){const z=x*w+b;return {z,a:activate(z,kind)};}
+
+let animId=null;
+function draw(){
+  const {z,a}=compute(x,w,b,kind);
+  const r=cv.getBoundingClientRect();const W=r.width,H=r.height;
+  cx.clearRect(0,0,W,H);
+  cx.strokeStyle='#2a3d5c';cx.lineWidth=1;
+  cx.beginPath();cx.moveTo(0,H/2);cx.lineTo(W,H/2);cx.stroke();
+  cx.beginPath();cx.moveTo(W/2,0);cx.lineTo(W/2,H);cx.stroke();
+  cx.strokeStyle=cssVar('--accent');cx.lineWidth=2;cx.beginPath();
+  let first=true;
+  for(let px=0;px<=W;px++){
+    const t=(px/W)*6-3;const s=sigmoid(t);const py=H/2 - s*(H/2-22);
+    if(first){cx.moveTo(px,py);first=false;}else{cx.lineTo(px,py);}
+  }
+  cx.stroke();
+  cx.strokeStyle='rgba(255,255,255,.22)';cx.lineWidth=1;cx.setLineDash([4,4]);
+  cx.beginPath();cx.moveTo(0,H/2 - 0.5*(H/2-22));cx.lineTo(W,H/2 - 0.5*(H/2-22));cx.stroke();cx.setLineDash([]);
+  const s=sigmoid(clamp(z,-3,3));
+  const px=(z+3)/6*W;const py=H/2 - s*(H/2-22);
+  cx.fillStyle=cssVar('--accent');cx.beginPath();cx.arc(px,py,5,0,Math.PI*2);cx.fill();
+  cx.fillStyle=cssVar('--text');cx.font='10px system-ui';cx.fillText('a = '+a.toFixed(3),Math.min(px+6,W-64),py-8);
+  xVal.textContent=x.toFixed(2);wVal.textContent=w.toFixed(2);bVal.textContent=b.toFixed(2);
+}
+
+function readSliders(){x=parseFloat(xInp.value);w=parseFloat(wInp.value);b=parseFloat(bInp.value);kind=actInp.value;}
+xInp.addEventListener('input',()=>{readSliders();draw();});
+wInp.addEventListener('input',()=>{readSliders();draw();});
+bInp.addEventListener('input',()=>{readSliders();draw();});
+actInp.addEventListener('change',()=>{readSliders();draw();});
+
+// Direct manipulation: drag the point changes z (weighted sum), x slider stays in sync
+let dragging=false;
+cv.addEventListener('pointerdown',(e)=>{
+  dragging=true;updateFromDrag(e);
+});
+window.addEventListener('pointermove',(e)=>{if(dragging)updateFromDrag(e);});
+window.addEventListener('pointerup',()=>{dragging=false;});
+window.addEventListener('pointercancel',()=>{dragging=false;});
+
+function updateFromDrag(e){
+  const r=cv.getBoundingClientRect();
+  let px=e.clientX-r.left;px=clamp(px,0,r.width);
+  const z=(px/r.width)*6-3;
+  if(Math.abs(w)>0.01){x=clamp((z-b)/w,-3,3);}else{x=0;}
+  xInp.value=x;readSliders();draw();
+}
+
+function explain(){const {z,a}=compute(x,w,b,kind);const over=a>0.5;
+resultEl.textContent='Weighted sum z = x·w + b = '+z.toFixed(3)+'. Output a = '+a.toFixed(3)+' → '+ (over?'above':'below')+' the threshold 0.5.';
+challengeEl.textContent='Challenge: Set x=2, w=1, b=-1 and choose Sigmoid so the output is above 0.5. Goal: reach a ≥ 0.9.';
+whyEl.textContent='Why it matters: A single neuron is the building block of artificial neural networks; weights and bias decide whether a signal is passed on.';
+}
+
+showPredBtn.addEventListener('click',()=>{
+  const sel=document.querySelector('input[name="pred"]:checked').value;const {a}=compute(x,w,b,actInp.value);const over=a>0.5;
+  const right=(sel==='yes'&&over)||(sel==='no'&&!over)||(sel==='depend');
+  explain();
+  resultEl.textContent='Prediction "'+sel+'": '+(right?'correct':'incorrect')+'. z = x·w + b = '+(x*w+b).toFixed(3)+', a = '+a.toFixed(3)+'. Higher weights amplify the influence of the input.';
+});
+draw();
+
+// ---------- Guided tour ----------
+const tourSteps=[
+  {target:'#x',text:'The input slider sets x, the value fed into the neuron.'},
+  {target:'#w',text:'The weight slider scales how strongly x influences the output.'},
+  {target:'#b',text:'The bias slider shifts the activation threshold up or down.'},
+  {target:'#cv',text:'Drag the point on the curve to change x live; the output a updates immediately.'}
+];
+let tourIndex=0;
+function showTourStep(){
+  document.querySelectorAll('.tour-target').forEach(el=>el.classList.remove('highlighted'));
+  tourCounterEl.textContent=(tourIndex+1)+' / '+tourSteps.length;
+  tourStepEl.textContent=tourSteps[tourIndex].text;
+  const sel=tourSteps[tourIndex].target;
+  const el=document.querySelector(sel);
+  if(el)el.classList.add('highlighted');
+  tourPrevBtn.disabled=tourIndex===0;
+  tourNextBtn.textContent=tourIndex===tourSteps.length-1?'Finish':'Next';
+}
+function startTour(){tourIndex=0;tourEl.classList.add('visible');showTourStep();}
+function nextStep(){if(tourIndex<tourSteps.length-1){tourIndex++;showTourStep();}else{endTour();}}
+function prevStep(){if(tourIndex>0){tourIndex--;showTourStep();}}
+function endTour(){tourEl.classList.remove('visible');document.querySelectorAll('.tour-target').forEach(el=>el.classList.remove('highlighted'));}
+
+btnStartTour.addEventListener('click',startTour);
+tourNextBtn.addEventListener('click',nextStep);
+tourPrevBtn.addEventListener('click',prevStep);
+tourSkipBtn.addEventListener('click',endTour);
+</script>
+</body>
+</html>

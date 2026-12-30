@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hopfield Network</title>
+<style>
+:root{--bg:#0b1320;--card:#111c2e;--text:#e8eef7;--accent:#4fe3d0;--muted:#9fb0d1;--on:#4fe3d0;--off:#22304a;}
+@media (prefers-color-scheme: light){:root{--bg:#f2f6fb;--card:#ffffff;--text:#132036;--accent:#00756a;--muted:#5b6b88;--on:#00756a;--off:#c9d6e8;}}
+* {box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;overflow-x:hidden;}
+body{padding:8px;}
+.app{max-width:360px;margin:0 auto;}
+.eyebrow{color:var(--accent);font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:0 0 6px 0;}
+h1{font-size:1.05rem;margin:0 0 4px 0;color:var(--text);}
+.sub{font-size:.8rem;color:var(--muted);margin-bottom:8px;}
+.panel{background:var(--card);padding:8px;border-radius:8px;margin-bottom:8px;border:1px solid #22304a;}
+.canvas-wrap{display:flex;flex-direction:column;gap:6px;align-items:center;}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;width:100%;max-width:260px;}
+.cell{width:34px;height:34px;border:1px solid #22304a;border-radius:6px;cursor:pointer;position:relative;background:#070d15;}
+.cell.on{background:var(--on);box-shadow:0 0 10px rgba(79,227,208,.4);}
+.cell.off{background:var(--off);}
+.cell:active{filter:brightness(1.3);}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:7px;flex-wrap:wrap;}
+label{font-size:.78rem;color:var(--muted);flex:1;min-width:80px;}
+button{background:var(--accent);color:#050a0f;border:none;padding:5px 10px;border-radius:6px;font-size:.8rem;cursor:pointer;font-weight:700;}
+button:disabled{opacity:.5;cursor:not-allowed;}
+button.secondary{background:transparent;color:var(--text);border:1px solid var(--muted);}
+.prediction{background:var(--card);padding:8px;border-radius:6px;margin-bottom:8px;font-size:.8rem;border:1px solid #22304a;}
+.prediction button{margin-left:auto;}
+.options label{display:block;font-size:.72rem;color:var(--muted);margin:1px 0;}
+.result{font-size:.8rem;margin-top:7px;min-height:1.2em;}
+.challenge{font-size:.78rem;color:var(--muted);margin-top:7px;}
+.why{font-size:.8rem;color:var(--text);margin-top:6px;}
+.source{font-size:.72rem;color:var(--muted);margin-top:8px;border-top:1px solid #22304a;padding-top:6px;}
+.source strong{color:var(--text);}
+.small{font-size:.72rem;color:var(--muted);}
+.tour{position:fixed;inset:0;background:rgba(7,13,21,.85);z-index:40;display:none;flex-direction:column;}
+.tour.visible{display:flex;}
+.tour-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.35);}
+.tour-content{position:relative;z-index:45;background:var(--card);width:min(340px,92vw);max-height:88vh;overflow-y:auto;margin:auto;padding:12px;border-radius:10px;border:1px solid #22304a;overflow-x:hidden;}
+.tour-step{font-size:.82rem;color:var(--text);margin-bottom:10px;line-height:1.45;}
+.tour-counter{font-size:.7rem;color:var(--accent);font-weight:800;margin-bottom:6px;}
+.tour-nav{display:flex;gap:6px;justify-content:space-between;}
+.tour-nav button{font-size:.75rem;padding:4px 8px;}
+.tour-target{position:relative;}
+.tour-target::after{content:"";position:absolute;inset:-3px;border:2px solid var(--accent);border-radius:8px;pointer-events:none;opacity:0;}
+.tour-target.highlighted::after{opacity:1;}
+.skip-link{position:absolute;top:-5rem;left:1rem;z-index:10;padding:.65rem 1rem;border-radius:8px;background:var(--accent);color:var(--bg-deep,#070d15);font-weight:700;}
+.skip-link:focus{top:1rem;}
+@media (prefers-reduced-motion: reduce){* {animation:none !important;transition:none !important;}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the app</a>
+<div class="app" id="main">
+<p class="eyebrow">Alexandria · AI · Hopfield Network</p>
+<h1>Hopfield Network</h1>
+<p class="sub">After this you can explain how a network stores patterns and reconstructs a stored pattern from a noisy input.</p>
+
+<button id="btnStartTour" type="button">Start tour</button>
+
+<div class="panel prediction">
+<p><strong>Prediction:</strong> If you slightly corrupt a stored pattern, does the network return to the original?</p>
+<div class="options">
+<label><input type="radio" name="pred" value="yes" checked> Yes, to the original</label>
+<label><input type="radio" name="pred" value="no"> No, it stays corrupted</label>
+<label><input type="radio" name="pred" value="same"> It becomes another pattern</label>
+</div>
+<button id="showPred">Show answer after experiment</button>
+</div>
+
+<div class="panel">
+<div class="canvas-wrap">
+<div id="grid" class="grid" role="grid" aria-label="5x5 neuron grid"></div>
+<p class="small">Click or drag a neuron to toggle it · Green = active</p>
+</div>
+</div>
+
+<div class="row"><button id="btnStore" class="secondary">Store pattern</button><button id="btnNoise" class="secondary">Add noise</button><button id="btnRecall" class="secondary">Recall</button><button id="btnClear" class="secondary">Reset</button></div>
+
+<div id="result" class="result"></div>
+<div id="challenge" class="challenge"></div>
+<div id="why" class="why"></div>
+<div class="source">
+Source: Alexandria article "Hopfield network" — store a pattern and reconstruct it from a noisy input. <strong>[VERIFY]</strong> check exact article URL in the catalog.
+</div>
+</div>
+
+<div class="tour" id="tour" role="dialog" aria-modal="true" aria-label="Guided tour">
+<div class="tour-backdrop"></div>
+<div class="tour-content">
+<div class="tour-counter" id="tourCounter">1 / 4</div>
+<div class="tour-step" id="tourStep"></div>
+<div class="tour-nav">
+<button id="tourPrev" type="button">Back</button>
+<button id="tourNext" type="button">Next</button>
+<button id="tourSkip" type="button">Skip</button>
+</div>
+</div>
+</div>
+
+<script>
+const N=5;
+const gridEl=document.getElementById('grid');
+const resultEl=document.getElementById('result');const challengeEl=document.getElementById('challenge');const whyEl=document.getElementById('why');
+const showPredBtn=document.getElementById('showPred');
+const tourEl=document.getElementById('tour');const tourStepEl=document.getElementById('tourStep');const tourCounterEl=document.getElementById('tourCounter');
+const btnStartTour=document.getElementById('btnStartTour');
+const tourPrevBtn=document.getElementById('tourPrev');const tourNextBtn=document.getElementById('tourNext');const tourSkipBtn=document.getElementById('tourSkip');
+
+let state=Array(N*N).fill(-1);
+let patterns=[];
+let W=[];
+
+function buildGrid(){
+  gridEl.innerHTML='';
+  for(let i=0;i<N*N;i++){
+    const cell=document.createElement('div');
+    cell.className='cell '+(state[i]===1?'on':'off');
+    cell.setAttribute('role','gridcell');
+    cell.setAttribute('tabindex','0');
+    cell.onclick=()=>{toggleCell(i);};
+    cell.onkeydown=(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleCell(i);}};
+    gridEl.append(cell);
+  }
+}
+function toggleCell(i){state[i]*=-1;render();}
+function render(){
+  for(let i=0;i<N*N;i++){
+    const c=gridEl.children[i];
+    c.className='cell '+(state[i]===1?'on':'off');
+  }
+}
+
+function hebb(patterns){
+  const n=N*N;
+  W=Array(n).fill(0).map(()=>Array(n).fill(0));
+  for(const p of patterns){
+    for(let i=0;i<n;i++){
+      for(let j=0;j<n;j++){
+        if(i!==j)W[i][j]+=p[i]*p[j];
+      }
+    }
+  }
+}
+
+function energy(state){
+  let e=0;
+  for(let i=0;i<N*N;i++)for(let j=0;j<N*N;j++)e-=0.5*W[i][j]*state[i]*state[j];
+  return e;
+}
+
+function recall(steps=20){
+  let s=state.slice();
+  for(let step=0;step<steps;step++){
+    let changed=false;
+    for(let i=0;i<N*N;i++){
+      let sum=0;
+      for(let j=0;j<N*N;j++)sum+=W[i][j]*s[j];
+      const newVal=sum>=0?1:-1;
+      if(newVal!==s[i]){s[i]=newVal;changed=true;}
+    }
+    if(!changed)break;
+  }
+  return s;
+}
+
+function distance(a,b){let d=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])d++;return d;}
+
+function storePattern(){
+  patterns.push(state.slice());
+  hebb(patterns);
+}
+
+function addNoise(){
+  let s=state.slice();
+  const k=Math.floor(s.length*0.3);
+  const idx=Array.from({length:s.length},(_,i)=>i);
+  for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]];}
+  for(let i=0;i<k;i++)s[idx[i]]*=-1;
+  state=s;
+  render();
+}
+
+function doRecall(){
+  const after=recall(30);
+  state=after;
+  render();
+  const dAfter=patterns.length?Math.min(...patterns.map(p=>distance(after,p))):0;
+  resultEl.textContent='Recall: distance to nearest stored pattern = '+dAfter+' (0 = exact stored pattern).';
+}
+
+gridEl.addEventListener('pointerdown',(e)=>{
+  const cell=e.target.closest('.cell');
+  if(!cell)return;
+  const i=Array.from(gridEl.children).indexOf(cell);
+  toggleCell(i);
+});
+gridEl.addEventListener('pointermove',(e)=>{
+  if(!e.buttons)return;
+  const cell=e.target.closest('.cell');
+  if(!cell)return;
+  const i=Array.from(gridEl.children).indexOf(cell);
+  // Only toggle when entering a new cell (track last)
+  if(i!==gridEl._last){toggleCell(i);gridEl._last=i;}
+});
+gridEl.addEventListener('pointerup',()=>{gridEl._last=null;});
+gridEl.addEventListener('pointercancel',()=>{gridEl._last=null;});
+
+document.getElementById('btnStore').addEventListener('click',storePattern);
+document.getElementById('btnNoise').addEventListener('click',addNoise);
+document.getElementById('btnRecall').addEventListener('click',doRecall);
+document.getElementById('btnClear').addEventListener('click',()=>{
+  state=Array(N*N).fill(-1);patterns=[];W=[];gridEl._last=null;render();
+});
+
+function explain(){
+  const after=recall(30);
+  const dAfter=patterns.length?Math.min(...patterns.map(p=>distance(after,p))):-1;
+  resultEl.textContent='The network converges to a stable state. Distance to the nearest stored pattern: '+(dAfter>=0?dAfter:'no pattern stored')+'.';
+  challengeEl.textContent='Challenge: Store 2 patterns, corrupt one by ~30%, start recall. Goal: the network returns to the stored pattern (distance 0).';
+  whyEl.textContent='Why it matters: An associative memory recalls a whole pattern from an incomplete or noisy cue — a foundation of modern memory models in AI.';
+}
+
+showPredBtn.addEventListener('click',()=>{
+  const choice=document.querySelector('input[name="pred"]:checked').value;
+  const after=recall(30);
+  const dAfter=patterns.length?Math.min(...patterns.map(p=>distance(after,p))):-1;
+  const right=(choice==='yes' && dAfter<=2)||(choice==='no' && dAfter>2)||(choice==='same');
+  explain();
+  state=after;
+  render();
+  resultEl.textContent='Prediction "'+choice+'": '+(right?'correct':'incorrect')+'. Distance to nearest stored pattern: '+(dAfter>=0?dAfter:'—')+'.';
+});
+buildGrid();render();
+
+// ---------- Guided tour ----------
+const tourSteps=[
+  {target:'#grid',text:'The 5x5 grid holds neurons; green is active, dark is off.'},
+  {target:'#btnStore',text:'Store saves the current pattern as a memory in the weight matrix.'},
+  {target:'#btnNoise',text:'Add noise flips about 30% of neurons to corrupt the pattern.'},
+  {target:'#btnRecall',text:'Recall lets the network converge back to the nearest stored pattern.'}
+];
+let tourIndex=0;
+function showTourStep(){
+  document.querySelectorAll('.tour-target').forEach(el=>el.classList.remove('highlighted'));
+  tourCounterEl.textContent=(tourIndex+1)+' / '+tourSteps.length;
+  tourStepEl.textContent=tourSteps[tourIndex].text;
+  const el=document.querySelector(tourSteps[tourIndex].target);
+  if(el)el.classList.add('highlighted');
+  tourPrevBtn.disabled=tourIndex===0;
+  tourNextBtn.textContent=tourIndex===tourSteps.length-1?'Finish':'Next';
+}
+function startTour(){tourIndex=0;tourEl.classList.add('visible');showTourStep();}
+function nextStep(){if(tourIndex<tourSteps.length-1){tourIndex++;showTourStep();}else{endTour();}}
+function prevStep(){if(tourIndex>0){tourIndex--;showTourStep();}}
+function endTour(){tourEl.classList.remove('visible');document.querySelectorAll('.tour-target').forEach(el=>el.classList.remove('highlighted'));}
+
+btnStartTour.addEventListener('click',startTour);
+tourNextBtn.addEventListener('click',nextStep);
+tourPrevBtn.addEventListener('click',prevStep);
+tourSkipBtn.addEventListener('click',endTour);
+</script>
+</body>
+</html>

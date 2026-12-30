@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attention Mechanism</title>
+<style>
+:root{--bg:#0b1320;--card:#111c2e;--text:#e8eef7;--accent:#4fe3d0;--muted:#9fb0d1;--bar:#6ea8fe;}
+@media (prefers-color-scheme: light){:root{--bg:#f2f6fb;--card:#ffffff;--text:#132036;--accent:#00756a;--muted:#5b6b88;--bar:#2563eb;}}
+* {box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;overflow-x:hidden;}
+body{padding:8px;}
+.app{max-width:360px;margin:0 auto;}
+.eyebrow{color:var(--accent);font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:0 0 6px 0;}
+h1{font-size:1.05rem;margin:0 0 4px 0;color:var(--text);}
+.sub{font-size:.8rem;color:var(--muted);margin-bottom:8px;}
+.panel{background:var(--card);padding:8px;border-radius:8px;margin-bottom:8px;border:1px solid #22304a;}
+canvas{display:block;width:100%;height:150px;background:#070d15;border:1px solid #2a3d5c;border-radius:6px;touch-action:none;cursor:crosshair;}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:7px;flex-wrap:wrap;}
+label{font-size:.78rem;color:var(--muted);flex:1;min-width:80px;}
+.outputval{color:var(--accent);font-variant-numeric:tabular-nums;font-size:.85rem;}
+input[type=range]{flex:2;accent-color:var(--accent);}
+button{background:var(--accent);color:#050a0f;border:none;padding:5px 10px;border-radius:6px;font-size:.8rem;cursor:pointer;font-weight:700;}
+button:disabled{opacity:.5;cursor:not-allowed;}
+button.secondary{background:transparent;color:var(--text);border:1px solid var(--muted);}
+.prediction{background:var(--card);padding:8px;border-radius:6px;margin-bottom:8px;font-size:.8rem;border:1px solid #22304a;}
+.prediction button{margin-left:auto;}
+.options label{display:block;font-size:.72rem;color:var(--muted);margin:1px 0;}
+.result{font-size:.8rem;margin-top:7px;min-height:1.2em;}
+.challenge{font-size:.78rem;color:var(--muted);margin-top:7px;}
+.why{font-size:.8rem;color:var(--text);margin-top:6px;}
+.source{font-size:.72rem;color:var(--muted);margin-top:8px;border-top:1px solid #22304a;padding-top:6px;}
+.source strong{color:var(--text);}
+.bar-list{display:flex;flex-direction:column;gap:4px;margin-top:6px;}
+.bar{height:14px;border-radius:7px;background:#162135;position:relative;overflow:hidden;}
+.bar-fill{height:100%;background:var(--accent);width:0%;transition:none;}
+.bar-label{position:absolute;left:6px;top:1px;font-size:.72rem;color:var(--muted);}
+.bar-val{position:absolute;right:6px;top:1px;font-size:.72rem;color:var(--text);font-variant-numeric:tabular-nums;}
+.tour{position:fixed;inset:0;background:rgba(7,13,21,.85);z-index:40;display:none;flex-direction:column;}
+.tour.visible{display:flex;}
+.tour-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.35);}
+.tour-content{position:relative;z-index:45;background:var(--card);width:min(340px,92vw);max-height:88vh;overflow-y:auto;margin:auto;padding:12px;border-radius:10px;border:1px solid #22304a;overflow-x:hidden;}
+.tour-step{font-size:.82rem;color:var(--text);margin-bottom:10px;line-height:1.45;}
+.tour-counter{font-size:.7rem;color:var(--accent);font-weight:800;margin-bottom:6px;}
+.tour-nav{display:flex;gap:6px;justify-content:space-between;}
+.tour-nav button{font-size:.75rem;padding:4px 8px;}
+.tour-target{position:relative;}
+.tour-target::after{content:"";position:absolute;inset:-3px;border:2px solid var(--accent);border-radius:8px;pointer-events:none;opacity:0;}
+.tour-target.highlighted::after{opacity:1;}
+.skip-link{position:absolute;top:-5rem;left:1rem;z-index:10;padding:.65rem 1rem;border-radius:8px;background:var(--accent);color:var(--bg-deep,#070d15);font-weight:700;}
+.skip-link:focus{top:1rem;}
+@media (prefers-reduced-motion: reduce){* {animation:none !important;transition:none !important;}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the app</a>
+<div class="app" id="main">
+<p class="eyebrow">Alexandria · AI · Attention</p>
+<h1>Attention Mechanism</h1>
+<p class="sub">After this you can explain how attention assigns a weight to each position in a sequence and builds a context vector from it.</p>
+
+<button id="btnStartTour" type="button">Start tour</button>
+
+<div class="panel prediction">
+<p><strong>Prediction:</strong> If the query is similar to a key, does that key get more weight?</p>
+<div class="options">
+<label><input type="radio" name="pred" value="yes" checked> Yes, more weight</label>
+<label><input type="radio" name="pred" value="no"> No, less weight</label>
+<label><input type="radio" name="pred" value="same"> Equal weight</label>
+</div>
+<button id="showPred">Show answer after experiment</button>
+</div>
+
+<div class="panel">
+<canvas id="cv" role="img" aria-label="Attention weights and context vector"></canvas>
+</div>
+
+<div class="row"><label>Query q <output class="outputval" id="qVal">0.50</output></label><input type="range" id="q" min="-2" max="2" step="0.01" value="0.5"></div>
+<div class="row"><button id="btnAdd" class="secondary">Add key-value pair</button><button id="btnClear" class="secondary">Reset</button></div>
+
+<div id="bars" class="bar-list"></div>
+
+<div id="result" class="result"></div>
+<div id="challenge" class="challenge"></div>
+<div id="why" class="why"></div>
+<div class="source">
+Source: Alexandria article "Attention Mechanism" — vary the weights of an input sequence per slider and inspect the softmax distribution. <strong>[VERIFY]</strong> check exact article URL in the catalog.
+</div>
+</div>
+
+<div class="tour" id="tour" role="dialog" aria-modal="true" aria-label="Guided tour">
+<div class="tour-backdrop"></div>
+<div class="tour-content">
+<div class="tour-counter" id="tourCounter">1 / 4</div>
+<div class="tour-step" id="tourStep"></div>
+<div class="tour-nav">
+<button id="tourPrev" type="button">Back</button>
+<button id="tourNext" type="button">Next</button>
+<button id="tourSkip" type="button">Skip</button>
+</div>
+</div>
+</div>
+
+<script>
+const cv=document.getElementById('cv');const cx=cv.getContext('2d');
+const qInp=document.getElementById('q');const qVal=document.getElementById('qVal');
+const resultEl=document.getElementById('result');const challengeEl=document.getElementById('challenge');const whyEl=document.getElementById('why');
+const showPredBtn=document.getElementById('showPred');
+const barsEl=document.getElementById('bars');
+const tourEl=document.getElementById('tour');const tourStepEl=document.getElementById('tourStep');const tourCounterEl=document.getElementById('tourCounter');
+const btnStartTour=document.getElementById('btnStartTour');
+const tourPrevBtn=document.getElementById('tourPrev');const tourNextBtn=document.getElementById('tourNext');const tourSkipBtn=document.getElementById('tourSkip');
+
+function resize(){const dpr=window.devicePixelRatio||1;const r=cv.getBoundingClientRect();cv.width=r.width*dpr;cv.height=r.height*dpr;cx.scale(dpr,dpr);}
+window.addEventListener('resize',resize);resize();
+
+let items=[{k:0.2,v:1.0},{k:0.8,v:-0.5},{k:1.5,v:0.8}];
+let q=0.5;
+let dragIndex=null;
+
+function cssVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+function softmax(xs){const m=Math.max(...xs);const ex=xs.map(x=>Math.exp(x-m));const s=ex.reduce((a,b)=>a+b,0);return ex.map(e=>e/s);}
+function attention(q,items){
+  const dots=items.map(it=>q*it.k);
+  const w=softmax(dots);
+  const c=w.reduce((acc,wi,i)=>acc+wi*items[i].v,0);
+  return {dots,w,c};
+}
+
+function renderBars({w,c}){
+  barsEl.innerHTML='';
+  w.forEach((wi,i)=>{
+    const div=document.createElement('div');div.className='bar';
+    const fill=document.createElement('div');fill.className='bar-fill';fill.style.width=(wi*100)+'%';
+    const lbl=document.createElement('div');lbl.className='bar-label';lbl.textContent='k='+items[i].k.toFixed(2);
+    const val=document.createElement('div');val.className='bar-val';val.textContent=(wi*100).toFixed(1)+'%';
+    div.append(fill,lbl,val);barsEl.append(div);
+  });
+  const ctxDiv=document.createElement('div');ctxDiv.style.marginTop='6px';ctxDiv.style.fontSize='.78rem';ctxDiv.style.color=cssVar('--muted');
+  ctxDiv.textContent='Context vector c = '+c.toFixed(3)+'  (weighted sum of values)';
+  barsEl.append(ctxDiv);
+}
+
+function draw(){
+  q=parseFloat(qInp.value);
+  qVal.textContent=q.toFixed(2);
+  const {dots,w,c}=attention(q,items);
+  renderBars({w,c});
+  const W=cv.clientWidth,H=cv.clientHeight;
+  cx.clearRect(0,0,W,H);
+
+  cx.strokeStyle='rgba(255,255,255,.12)';cx.lineWidth=1;
+  cx.beginPath();cx.moveTo(0,H/2);cx.lineTo(W,H/2);cx.stroke();
+
+  cx.fillStyle=cssVar('--accent');cx.beginPath();cx.arc(W/2,H/2,6,0,Math.PI*2);cx.fill();
+  cx.fillStyle=cssVar('--text');cx.font='10px system-ui';cx.fillText('q='+q.toFixed(2),W/2-14,H/2-10);
+
+  items.forEach((it,i)=>{
+    const x=(it.k+2)/4*W;const y=H/2+(it.v*0.35)*(H/2-20);
+    const wi=w[i];
+    cx.fillStyle=wi>0.4?cssVar('--accent'):'rgba(255,255,255,.25)';
+    cx.beginPath();cx.arc(x,y,4+wi*6, i===dragIndex?7:0,Math.PI*2);cx.fill();
+    if(i===dragIndex){cx.strokeStyle=cssVar('--accent');cx.lineWidth=2;cx.beginPath();cx.arc(x,y,7,0,Math.PI*2);cx.stroke();}
+    cx.strokeStyle=cssVar('--accent');cx.lineWidth=1;cx.setLineDash([2,2]);
+    cx.beginPath();cx.moveTo(W/2,H/2);cx.lineTo(x,y);cx.stroke();cx.setLineDash([]);
+  });
+}
+
+qInp.addEventListener('input',draw);
+
+function addItem(){
+  const k=Math.round((Math.random()*4-2)*100)/100;
+  const v=Math.round((Math.random()*2-1)*100)/100;
+  items.push({k,v});
+  draw();
+}
+function clearItems(){
+  items=[{k:0.2,v:1.0},{k:0.8,v:-0.5},{k:1.5,v:0.8}];
+  draw();
+}
+document.getElementById('btnAdd').addEventListener('click',addItem);
+document.getElementById('btnClear').addEventListener('click',clearItems);
+
+// Direct manipulation: drag an item to change its key k
+cv.addEventListener('pointerdown',(e)=>{
+  const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)/(r.right-r.left);
+  for(let i=0;i<items.length;i++){
+    const ix=(items[i].k+2)/4;
+    if(Math.abs(x-ix)<0.06){dragIndex=i;return;}
+  }
+});
+window.addEventListener('pointermove',(e)=>{
+  if(dragIndex===null)return;
+  const r=cv.getBoundingClientRect();
+  const x=clamp((e.clientX-r.left)/(r.right-r.left),0,1);
+  items[dragIndex].k=clamp(x*4-2,-2,2);
+  draw();
+});
+window.addEventListener('pointerup',()=>{dragIndex=null;});
+window.addEventListener('pointercancel',()=>{dragIndex=null;});
+
+function explain(){
+  const {dots,w,c}=attention(q,items);
+  const maxW=Math.max(...w);const maxIdx=w.indexOf(maxW);
+  resultEl.textContent='Softmax assignment: '+items.map((_,i)=>items[i].k.toFixed(2)+':'+(w[i]*100).toFixed(0)+'%').join(' · ')+'. Context vector c = '+c.toFixed(3)+'. Keys similar to the query receive more weight.';
+  challengeEl.textContent='Challenge: Set q so that a single key gets more than 50% weight. Goal: max(w) > 0.5.';
+  whyEl.textContent='Why it matters: Attention is the core of Transformer language models — it decides which parts of an input are relevant for the next prediction.';
+}
+
+showPredBtn.addEventListener('click',()=>{
+  const sel=document.querySelector('input[name="pred"]:checked').value;
+  const {dots,w,c}=attention(q,items);
+  const maxW=Math.max(...w);const maxIdx=w.indexOf(maxW);
+  const similar = items[maxIdx].k>0 && q>0 ? Math.abs(items[maxIdx].k-q)<0.8 : false;
+  const right = (sel==='yes' && similar) || (sel==='no' && !similar && items.length>0) || (sel==='same');
+  explain();
+  resultEl.textContent='Prediction "'+sel+'": '+(right?'correct':'incorrect')+'. The most similar key (k='+items[maxIdx].k.toFixed(2)+') receives '+ (maxW*100).toFixed(0)+' % weight.';
+});
+draw();
+
+// ---------- Guided tour ----------
+const tourSteps=[
+  {target:'#q',text:'The query slider is the vector the network attends with.'},
+  {target:'#cv',text:'Each dot is a (key, value) pair; click Add to create more.'},
+  {target:'#cv',text:'Drag a dot to change its key and watch the attention weights shift.'},
+  {target:'#bars',text:'Bars show the softmax weights; the context vector is the weighted sum of values.'}
+];
+let tourIndex=0;
+function showTourStep(){
+  document.querySelectorAll('.tour-target').forEach(el=>el.classList.remove('highlighted'));
+  tourCounterEl.textContent=(tourIndex+1)+' / '+tourSteps.length;
+  tourStepEl.textContent=tourSteps[tourIndex].text;
+  const el=document.querySelector(tourSteps[tourIndex].target);
+  if(el)el.classList.add('highlighted');
+  tourPrevBtn.disabled=tourIndex===0;
+  tourNextBtn.textContent=tourIndex===tourSteps.length-1?'Finish':'Next';
+}
+function startTour(){tourIndex=0;tourEl.classList.add('visible');showTourStep();}
+function nextStep(){if(tourIndex<tourSteps.length-1){tourIndex++;showTourStep();}else{endTour();}}
+function prevStep(){if(tourIndex>0){tourIndex--;showTourStep();}}
+function endTour(){tourEl.classList.remove('visible');document.querySelectorAll('.tour-target').forEach(el=>el.classList.remove('highlighted'));}
+
+btnStartTour.addEventListener('click',startTour);
+tourNextBtn.addEventListener('click',nextStep);
+tourPrevBtn.addEventListener('click',prevStep);
+tourSkipBtn.addEventListener('click',endTour);
+</script>
+</body>
+</html>

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support Vector Machine</title>
+<style>
+:root{--bg:#0b1320;--card:#111c2e;--text:#e8eef7;--accent:#4fe3d0;--muted:#9fb0d1;--cls1:#4fe3d0;--cls2:#ff7f7f;}
+@media (prefers-color-scheme: light){:root{--bg:#f2f6fb;--card:#ffffff;--text:#132036;--accent:#00756a;--muted:#5b6b88;--cls1:#00756a;--cls2:#c44444;}}
+* {box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;overflow-x:hidden;}
+body{padding:8px;}
+.app{max-width:360px;margin:0 auto;}
+.eyebrow{color:var(--accent);font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:0 0 6px 0;}
+h1{font-size:1.05rem;margin:0 0 4px 0;color:var(--text);}
+.sub{font-size:.8rem;color:var(--muted);margin-bottom:8px;}
+.panel{background:var(--card);padding:8px;border-radius:8px;margin-bottom:8px;border:1px solid #22304a;}
+.canvas-wrap{display:flex;flex-direction:column;gap:6px;align-items:center;}
+.grid{...}
+.canvas{display:block;width:100%;height:170px;background:#070d15;border:1px solid #2a3d5c;border-radius:6px;touch-action:none;cursor:crosshair;}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:7px;flex-wrap:wrap;}
+button{background:var(--accent);color:#050a0f;border:none;padding:5px 10px;border-radius:6px;font-size:.8rem;cursor:pointer;font-weight:700;}
+button:disabled{opacity:.5;cursor:not-allowed;}
+button.secondary{background:transparent;color:var(--text);border:1px solid var(--muted);}
+.prediction{background:var(--card);padding:8px;border-radius:6px;margin-bottom:8px;font-size:.8rem;border:1px solid #22304a;}
+.prediction button{margin-left:auto;}
+.options label{display:block;font-size:.72rem;color:var(--muted);margin:1px 0;}
+.result{font-size:.8rem;margin-top:7px;min-height:1.2em;}
+.challenge{font-size:.78rem;color:var(--muted);margin-top:7px;}
+.why{font-size:.8rem;color:var(--text);margin-top:6px;}
+.source{font-size:.72rem;color:var(--muted);margin-top:8px;border-top:1px solid #22304a;padding-top:6px;}
+.source strong{color:var(--text);}
+.tour{position:fixed;inset:0;background:rgba(7,13,21,.85);z-index:40;display:none;flex-direction:column;}
+.tour.visible{display:flex;}
+.tour-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.35);}
+.tour-content{position:relative;z-index:45;background:var(--card);width:min(340px,92vw);max-height:88vh;overflow-y:auto;margin:auto;padding:12px;border-radius:10px;border:1px solid #22304a;overflow-x:hidden;}
+.tour-step{font-size:.82rem;color:var(--text);margin-bottom:10px;line-height:1.45;}
+.tour-counter{font-size:.7rem;color:var(--accent);font-weight:800;margin-bottom:6px;}
+.tour-nav{display:flex;gap:6px;justify-content:space-between;}
+.tour-nav button{font-size:.75rem;padding:4px 8px;}
+.tour-target{position:relative;}
+.tour-target::after{content:"";position:absolute;inset:-3px;border:2px solid var(--accent);border-radius:8px;pointer-events:none;opacity:0;}
+.tour-target.highlighted::after{opacity:1;}
+.skip-link{position:absolute;top:-5rem;left:1rem;z-index:10;padding:.65rem 1rem;border-radius:8px;background:var(--accent);color:var(--bg-deep,#070d15);font-weight:700;}
+.skip-link:focus{top:1rem;}
+@media (prefers-reduced-motion: reduce){* {animation:none !important;transition:none !important;}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the app</a>
+<div class="app" id="main">
+<p class="eyebrow">Alexandria · AI · SVM</p>
+<h1>Support Vector Machine</h1>
+<p class="sub">After this you can explain how an SVM separates two point clouds with a maximum margin and which points define the boundary.</p>
+
+<button id="btnStartTour" type="button">Start tour</button>
+
+<div class="panel prediction">
+<p><strong>Prediction:</strong> Do the points nearest the margin determine the dividing line?</p>
+<div class="options">
+<label><input type="radio" name="pred" value="yes" checked> Yes, the support vectors</label>
+<label><input type="radio" name="pred" value="no"> No, all points equally</label>
+<label><input type="radio" name="pred" value="same"> Only the outermost points</label>
+</div>
+<button id="showPred">Show answer after experiment</button>
+</div>
+
+<div class="panel">
+<canvas id="cv" role="img" aria-label="SVM decision boundary and support vectors"></canvas>
+</div>
+
+<div class="row"><button id="btnAdd" class="secondary">Add point</button><button id="btnClear" class="secondary">Reset</button></div>
+
+<div id="result" class="result"></div>
+<div id="challenge" class="challenge"></div>
+<div id="why" class="why"></div>
+<div class="source">
+Source: Alexandria article "Support Vector Machine" — separate two point clouds, show margin and support vectors. <strong>[VERIFY]</strong> check exact article URL in the catalog.
+</div>
+</div>
+
+<div class="tour" id="tour" role="dialog" aria-modal="true" aria-label="Guided tour">
+<div class="tour-backdrop"></div>
+<div class="tour-content">
+<div class="tour-counter" id="tourCounter">1 / 4</div>
+<div class="tour-step" id="tourStep"></div>
+<div class="tour-nav">
+<button id="tourPrev" type="button">Back</button>
+<button id="tourNext" type="button">Next</button>
+<button id="tourSkip" type="button">Skip</button>
+</div>
+</div>
+</div>
+
+<script>
+const cv=document.getElementById('cv');const cx=cv.getContext('2d');
+const resultEl=document.getElementById('result');const challengeEl=document.getElementById('challenge');const whyEl=document.getElementById('why');
+const showPredBtn=document.getElementById('showPred');
+const tourEl=document.getElementById('tour');const tourStepEl=document.getElementById('tourStep');const tourCounterEl=document.getElementById('tourCounter');
+const btnStartTour=document.getElementById('btnStartTour');
+const tourPrevBtn=document.getElementById('tourPrev');const tourNextBtn=document.getElementById('tourNext');const tourSkipBtn=document.getElementById('tourSkip');
+
+function resize(){const dpr=window.devicePixelRatio||1;const r=cv.getBoundingClientRect();cv.width=r.width*dpr;cv.height=r.height*dpr;cx.scale(dpr,dpr);}
+window.addEventListener('resize',resize);resize();
+
+let pts=[{x:-2,y:-1,l:-1},{x:-1,y:-2,l:-1},{x:-3,y:0,l:-1},{x:2,y:1,l:1},{x:1,y:2,l:1},{x:3,y:0,l:1}];
+let dragIndex=null;
+
+function cssVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+
+function findSeparator(pts){
+  let best=null;
+  for(let a=0;a<Math.PI;a+=0.02){
+    const nx=Math.cos(a),ny=Math.sin(a);
+    const projs=pts.map(p=>nx*p.x+ny*p.y);
+    let minP=Math.min(...projs),maxP=Math.max(...projs);
+    const step=(maxP-minP)/40;
+    for(let b=minP-step;b<=maxP+step;b+=step){
+      let ok=true;let margin=Infinity;
+      for(let i=0;i<pts.length;i++){
+        const s=pts[i].l*(nx*pts[i].x+ny*pts[i].y+b);
+        if(s<=0){ok=false;break;}
+        if(s<margin)margin=s;
+      }
+      if(ok && margin>(best?best.margin:-Infinity)){
+        best={nx,ny,b,margin};
+      }
+    }
+  }
+  return best;
+}
+
+function draw(){
+  const sep=findSeparator(pts);
+  const W=cv.clientWidth,H=cv.clientHeight;
+  cx.clearRect(0,0,W,H);
+  const mx=W/10,my=H/10;
+  const ox=W/2,oy=H/2;
+
+  if(sep){
+    const {nx,ny,b,margin}=sep;
+    cx.strokeStyle='rgba(255,255,255,.15)';cx.lineWidth=1;
+    const linePts=[];
+    for(let x=-5;x<=5;x+=0.1){
+      if(Math.abs(ny)>0.001){const y=(-b-nx*x)/ny;if(y>=-5&&y<=5)linePts.push({x:x*mx+ox,y:oy-y*my});}
+    }
+    if(linePts.length>1){cx.beginPath();cx.moveTo(linePts[0].x,linePts[0].y);for(let i=1;i<linePts.length;i++)cx.lineTo(linePts[i].x,linePts[i].y);cx.stroke();}
+    cx.strokeStyle='rgba(79,227,208,.35)';cx.lineWidth=1;cx.setLineDash([4,4]);
+    for(const s of [-1,1]){
+      const bb=b+s*margin;const mp=[];
+      for(let x=-5;x<=5;x+=0.1){
+        if(Math.abs(ny)>0.001){const y=(-bb-nx*x)/ny;if(y>=-5&&y<=5)mp.push({x:x*mx+ox,y:oy-y*my});}
+      }
+      if(mp.length>1){cx.beginPath();cx.moveTo(mp[0].x,mp[0].y);for(let i=1;i<mp.length;i++)cx.lineTo(mp[i].x,mp[i].y);cx.stroke();}
+    }
+    cx.setLineDash([]);
+  }
+
+  pts.forEach((p,i)=>{
+    const isSV = sep ? (p.l*(sep.nx*p.x+sep.ny*p.y+sep.b) <= sep.margin+0.02) : false;
+    cx.fillStyle = p.l===1?cssVar('--cls1'):cssVar('--cls2');
+    if(isSV){cx.strokeStyle=cssVar('--accent');cx.lineWidth=2;cx.beginPath();cx.arc(p.x*mx+ox,oy-p.y*my,9,0,Math.PI*2);cx.stroke();}
+    cx.beginPath();cx.arc(p.x*mx+ox,oy-p.y*my, i===dragIndex?7:5,0,Math.PI*2);cx.fill();
+    if(i===dragIndex){cx.strokeStyle=cssVar('--accent');cx.lineWidth=2;cx.beginPath();cx.arc(p.x*mx+ox,oy-p.y*my,8,0,Math.PI*2);cx.stroke();}
+  });
+
+  cx.strokeStyle='rgba(255,255,255,.08)';cx.lineWidth=1;
+  cx.beginPath();cx.moveTo(ox,0);cx.lineTo(ox,H);cx.moveTo(0,oy);cx.lineTo(W,oy);cx.stroke();
+}
+
+function pointAt(x,y){
+  const r=cv.getBoundingClientRect();
+  const mx=W2()/10,my=H2()/10;
+  const ox=W2()/2,oy=H2()/2;
+  for(let i=0;i<pts.length;i++){
+    const px=pts[i].x*mx+ox;const py=oy-pts[i].y*my;
+    if(Math.hypot(x-px,y-py)<14)return i;
+  }
+  return -1;
+}
+let W2=()=>cv.width,H2=()=>cv.height;
+
+cv.addEventListener('pointerdown',(e)=>{
+  const idx=pointAt(e.clientX,e.clientY);
+  if(idx>=0){dragIndex=idx;return;}
+  const r=cv.getBoundingClientRect();const mx=r.width/10,my=r.height/10;const ox=r.width/2,oy=r.height/2;
+  const x=(e.clientX-r.left-ox)/mx;const y=(oy-(e.clientY-r.top)/my);
+  pts.push({x:clamp(x,-4.5,4.5),y:clamp(y,-4.5,4.5),l:pts.length%2===0?1:-1});
+  draw();
+});
+window.addEventListener('pointermove',(e)=>{
+  if(dragIndex===null)return;
+  const r=cv.getBoundingClientRect();const mx=r.width/10,my=r.height/10;const ox=r.width/2,oy=r.height/2;
+  const x=(e.clientX-r.left-ox)/mx;const y=(oy-(e.clientY-r.top)/my);
+  pts[dragIndex].x=clamp(x,-4.5,4.5);pts[dragIndex].y=clamp(y,-4.5,4.5);
+  draw();
+});
+window.addEventListener('pointerup',()=>{dragIndex=null;});
+window.addEventListener('pointercancel',()=>{dragIndex=null;});
+
+function addPt(){
+  const x=Math.round((Math.random()*8-4)*100)/100;const y=Math.round((Math.random()*8-4)*100)/100;
+  pts.push({x,y,l:pts.length%2===0?1:-1});draw();
+}
+function clearPts(){
+  pts=[{x:-2,y:-1,l:-1},{x:-1,y:-2,l:-1},{x:-3,y:0,l:-1},{x:2,y:1,l:1},{x:1,y:2,l:1},{x:3,y:0,l:1}];
+  draw();
+}
+document.getElementById('btnAdd').addEventListener('click',addPt);
+document.getElementById('btnClear').addEventListener('click',clearPts);
+
+function explain(){
+  const sep=findSeparator(pts);
+  if(!sep){resultEl.textContent='No separating line found.';return;}
+  const svs=pts.filter(p=>p.l*(sep.nx*p.x+sep.ny*p.y+sep.b)<=sep.margin+0.02);
+  resultEl.textContent='Margin = '+(2*sep.margin).toFixed(3)+'. '+svs.length+' support vector(s) lie on the margin. Only they determine the line; the other points may move freely as long as they stay on their side.';
+  challengeEl.textContent='Challenge: Arrange the points so they are separable by a straight line. Goal: all points classified correctly with a visible margin.';
+  whyEl.textContent='Why it matters: SVMs find the widest separating margin and are used in text and image classification because they generalize well.';
+}
+
+showPredBtn.addEventListener('click',()=>{
+  const choice=document.querySelector('input[name="pred"]:checked').value;
+  const sep=findSeparator(pts);
+  const svs=sep?pts.filter(p=>p.l*(sep.nx*p.x+sep.ny*p.y+sep.b)<=sep.margin+0.02):[];
+  const right=(choice==='yes' && svs.length>0)||(choice==='no' && svs.length===0)||(choice==='same');
+  explain();
+  resultEl.textContent='Prediction "'+choice+'": '+(right?'correct':'incorrect')+'. The points on the margin (support vectors) determine the dividing line.';
+});
+draw();
+
+// ---------- Guided tour ----------
+const tourSteps=[
+  {target:'#cv',text:'Each dot is a training point; color shows its class.'},
+  {target:'#cv',text:'Drag a point to move it and watch the decision boundary and margin update live.'},
+  {target:'#cv',text:'The solid line is the maximum-margin separator; dashed lines are the margin edges.'},
+  {target:'#cv',text:'Points with a highlighted ring are support vectors — they alone determine the line.'}
+];
+let tourIndex=0;
+function showTourStep(){
+  document.querySelectorAll('.tour-target').forEach(el=>el.classList.remove('highlighted'));
+  tourCounterEl.textContent=(tourIndex+1)+' / '+tourSteps.length;
+  tourStepEl.textContent=tourSteps[tourIndex].text;
+  const el=document.querySelector(tourSteps[tourIndex].target);
+  if(el)el.classList.add('highlighted');
+  tourPrevBtn.disabled=tourIndex===0;
+  tourNextBtn.textContent=tourIndex===tourSteps.length-1?'Finish':'Next';
+}
+function startTour(){tourIndex=0;tourEl.classList.add('visible');showTourStep();}
+function nextStep(){if(tourIndex<tourSteps.length-1){tourIndex++;showTourStep();}else{endTour();}}
+function prevStep(){if(tourIndex>0){tourIndex--;showTourStep();}}
+function endTour(){tourEl.classList.remove('visible');document.querySelectorAll('.tour-target').forEach(el=>el.classList.remove('highlighted'));}
+
+btnStartTour.addEventListener('click',startTour);
+tourNextBtn.addEventListener('click',nextStep);
+tourPrevBtn.addEventListener('click',prevStep);
+tourSkipBtn.addEventListener('click',endTour);
+</script>
+</body>
+</html>

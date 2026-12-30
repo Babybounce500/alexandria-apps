@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROC Curve</title>
+<style>
+:root{--bg:#0b1320;--card:#111c2e;--text:#e8eef7;--accent:#4fe3d0;--muted:#9fb0d1;--pos:#4fe3d0;--neg:#ff7f7f;}
+@media (prefers-color-scheme: light){:root{--bg:#f2f6fb;--card:#ffffff;--text:#132036;--accent:#00756a;--muted:#5b6b88;--pos:#00756a;--neg:#c44444;}}
+* {box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;overflow-x:hidden;}
+body{padding:8px;}
+.app{max-width:360px;margin:0 auto;}
+.eyebrow{color:var(--accent);font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:0 0 6px 0;}
+h1{font-size:1.05rem;margin:0 0 4px 0;color:var(--text);}
+.sub{font-size:.8rem;color:var(--muted);margin-bottom:8px;}
+.panel{background:var(--card);padding:8px;border-radius:8px;margin-bottom:8px;border:1px solid #22304a;}
+canvas{display:block;width:100%;height:140px;background:#070d15;border:1px solid #2a3d5c;border-radius:6px;touch-action:none;cursor:crosshair;}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:7px;}
+label{font-size:.78rem;color:var(--muted);flex:1;}
+.outputval{color:var(--accent);font-variant-numeric:tabular-nums;font-size:.85rem;}
+input[type=range]{flex:2;accent-color:var(--accent);}
+button{background:var(--accent);color:#050a0f;border:none;padding:5px 10px;border-radius:6px;font-size:.8rem;cursor:pointer;font-weight:700;}
+button:disabled{opacity:.5;cursor:not-allowed;}
+button.secondary{background:transparent;color:var(--text);border:1px solid var(--muted);}
+.prediction{background:var(--card);padding:8px;border-radius:6px;margin-bottom:8px;font-size:.8rem;border:1px solid #22304a;}
+.prediction button{margin-left:auto;}
+.options label{display:block;font-size:.72rem;color:var(--muted);margin:1px 0;}
+.result{font-size:.8rem;margin-top:7px;min-height:1.2em;}
+.challenge{font-size:.78rem;color:var(--muted);margin-top:7px;}
+.why{font-size:.8rem;color:var(--text);margin-top:6px;}
+.source{font-size:.72rem;color:var(--muted);margin-top:8px;border-top:1px solid #22304a;padding-top:6px;}
+.source strong{color:var(--text);}
+.tour{position:fixed;inset:0;background:rgba(7,13,21,.85);z-index:40;display:none;flex-direction:column;}
+.tour.visible{display:flex;}
+.tour-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.35);}
+.tour-content{position:relative;z-index:45;background:var(--card);width:min(340px,92vw);max-height:88vh;overflow-y:auto;margin:auto;padding:12px;border-radius:10px;border:1px solid #22304a;overflow-x:hidden;}
+.tour-step{font-size:.82rem;color:var(--text);margin-bottom:10px;line-height:1.45;}
+.tour-counter{font-size:.7rem;color:var(--accent);font-weight:800;margin-bottom:6px;}
+.tour-nav{display:flex;gap:6px;justify-content:space-between;}
+.tour-nav button{font-size:.75rem;padding:4px 8px;}
+.tour-target{position:relative;}
+.tour-target::after{content:"";position:absolute;inset:-3px;border:2px solid var(--accent);border-radius:8px;pointer-events:none;opacity:0;}
+.tour-target.highlighted::after{opacity:1;}
+.skip-link{position:absolute;top:-5rem;left:1rem;z-index:10;padding:.65rem 1rem;border-radius:8px;background:var(--accent);color:var(--bg-deep,#070d15);font-weight:700;}
+.skip-link:focus{top:1rem;}
+@media (prefers-reduced-motion: reduce){* {animation:none !important;transition:none !important;}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the app</a>
+<div class="app" id="main">
+<p class="eyebrow">Alexandria · AI · ROC Curve</p>
+<h1>ROC Curve</h1>
+<p class="sub">After this you can explain how the threshold trades true-positive rate against false-positive rate and how to read the area under the curve (AUC).</p>
+
+<button id="btnStartTour" type="button">Start tour</button>
+
+<div class="panel prediction">
+<p><strong>Prediction:</strong> If you raise the threshold, does the false-alarm rate drop?</p>
+<div class="options">
+<label><input type="radio" name="pred" value="yes" checked> Yes, it drops</label>
+<label><input type="radio" name="pred" value="no"> No, it rises</label>
+<label><input type="radio" name="pred" value="same"> It stays the same</label>
+</div>
+<button id="showPred">Show answer after experiment</button>
+</div>
+
+<div class="panel">
+<canvas id="cv" role="img" aria-label="ROC curve and point cloud"></canvas>
+</div>
+
+<div class="row"><label>Threshold t <output class="outputval" id="tVal">0.50</output></label><input type="range" id="t" min="0" max="1" step="0.01" value="0.5"></div>
+<div class="row"><button id="btnAdd" class="secondary">Add point</button><button id="btnClear" class="secondary">Reset</button></div>
+
+<div id="result" class="result"></div>
+<div id="challenge" class="challenge"></div>
+<div id="why" class="why"></div>
+<div class="source">
+Source: Alexandria article "ROC curve (Receiver operating characteristic)" — threshold, true-positive rate, false-alarm rate, AUC. <strong>[VERIFY]</strong> check exact article URL in the catalog.
+</div>
+</div>
+
+<div class="tour" id="tour" role="dialog" aria-modal="true" aria-label="Guided tour">
+<div class="tour-backdrop"></div>
+<div class="tour-content">
+<div class="tour-counter" id="tourCounter">1 / 4</div>
+<div class="tour-step" id="tourStep"></div>
+<div class="tour-nav">
+<button id="tourPrev" type="button">Back</button>
+<button id="tourNext" type="button">Next</button>
+<button id="tourSkip" type="button">Skip</button>
+</div>
+</div>
+</div>
+
+<script>
+const cv=document.getElementById('cv');const cx=cv.getContext('2d');
+const tInp=document.getElementById('t');const tVal=document.getElementById('tVal');
+const resultEl=document.getElementById('result');const challengeEl=document.getElementById('challenge');const whyEl=document.getElementById('why');
+const showPredBtn=document.getElementById('showPred');
+const tourEl=document.getElementById('tour');const tourStepEl=document.getElementById('tourStep');const tourCounterEl=document.getElementById('tourCounter');
+const btnStartTour=document.getElementById('btnStartTour');
+const tourPrevBtn=document.getElementById('tourPrev');const tourNextBtn=document.getElementById('tourNext');const tourSkipBtn=document.getElementById('tourSkip');
+
+function resize(){const dpr=window.devicePixelRatio||1;const r=cv.getBoundingClientRect();cv.width=r.width*dpr;cv.height=r.height*dpr;cx.scale(dpr,dpr);}
+window.addEventListener('resize',resize);resize();
+
+let points=[
+  {score:0.9,label:1},{score:0.8,label:1},{score:0.7,label:0},{score:0.6,label:1},
+  {score:0.55,label:0},{score:0.4,label:0},{score:0.3,label:1},{score:0.2,label:0}
+];
+let dragIndex=null;
+
+function cssVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+function confusion(points,t){
+  let tp=0,fp=0,tn=0,fn=0;
+  for(const p of points){
+    const pred=p.score>=t?1:0;
+    if(p.label===1&&pred===1)tp++;
+    else if(p.label===0&&pred===1)fp++;
+    else if(p.label===0&&pred===0)tn++;
+    else fn++;
+  }
+  return {tp,fp,tn,fn};
+}
+function rates(points,t){
+  const c=confusion(points,t);
+  const tpr=c.tp/(c.tp+c.fn)||0;
+  const fpr=c.fp/(c.fp+c.tn)||0;
+  return {tpr,fpr,tp:c.tp,fp:c.fp,tn:c.tn,fn:c.fn};
+}
+function auc(points){
+  const thresholds=[1.0001,...[...new Set(points.map(p=>p.score))].sort((a,b)=>b-a),-0.0001];
+  const pts=thresholds.map(t=>rates(points,t));
+  pts.sort((a,b)=>a.fpr-b.fpr);
+  let area=0;
+  for(let i=1;i<pts.length;i++){
+    area+=(pts[i].fpr-pts[i-1].fpr)*(pts[i].tpr+pts[i-1].tpr)/2;
+  }
+  return area;
+}
+
+function draw(){
+  const t=parseFloat(tInp.value);
+  tVal.textContent=t.toFixed(2);
+  const r=rates(points,t);
+  const a=auc(points);
+  const W=cv.clientWidth,H=cv.clientHeight;
+  cx.clearRect(0,0,W,H);
+
+  cx.strokeStyle='rgba(255,255,255,.12)';cx.lineWidth=1;cx.setLineDash([4,4]);
+  cx.beginPath();cx.moveTo(0,H);cx.lineTo(W,0);cx.stroke();cx.setLineDash([]);
+
+  const scores=[...new Set(points.map(p=>p.score))].sort((a,b)=>b-a);
+  cx.strokeStyle=cssVar('--accent');cx.lineWidth=2;cx.beginPath();
+  let first=true;
+  cx.moveTo(0,H);
+  for(const s of scores){
+    const rr=rates(points,s);
+    const px=rr.fpr*W;const py=H-rr.tpr*H;
+    if(first){cx.moveTo(px,py);first=false;}else{cx.lineTo(px,py);}
+  }
+  cx.lineTo(W,0);
+  cx.stroke();
+
+  const px=r.fpr*W;const py=H-r.tpr*H;
+  cx.fillStyle=cssVar('--accent');cx.beginPath();cx.arc(px,py,5,0,Math.PI*2);cx.fill();
+  cx.fillStyle=cssVar('--text');cx.font='10px system-ui';cx.fillText('TPR='+r.tpr.toFixed(2)+' FPR='+r.fpr.toFixed(2),Math.min(px+6,W-72),py-8);
+
+  const y0=H-24;
+  cx.fillStyle=cssVar('--muted');cx.font='10px system-ui';cx.fillText('Scores: '+points.length+' points   AUC = '+a.toFixed(3),6,y0-6);
+  points.forEach((p,i)=>{
+    const sx=p.score*W;const sy=y0-(p.label?4:0);
+    cx.fillStyle=p.label===1?cssVar('--pos'):cssVar('--neg');
+    cx.beginPath();cx.arc(sx,sy, i===dragIndex?5:3,0,Math.PI*2);cx.fill();
+    if(i===dragIndex){cx.strokeStyle=cssVar('--accent');cx.lineWidth=2;cx.beginPath();cx.arc(sx,sy,6,0,Math.PI*2);cx.stroke();}
+  });
+}
+
+tInp.addEventListener('input',draw);
+
+function addPoint(){
+  const score=Math.round(Math.random()*100)/100;
+  const label=Math.random()>0.5?1:0;
+  points.push({score,label});
+  draw();
+}
+function clearPoints(){
+  points=[
+    {score:0.9,label:1},{score:0.8,label:1},{score:0.7,label:0},{score:0.6,label:1},
+    {score:0.55,label:0},{score:0.4,label:0},{score:0.3,label:1},{score:0.2,label:0}
+  ];
+  draw();
+}
+document.getElementById('btnAdd').addEventListener('click',addPoint);
+document.getElementById('btnClear').addEventListener('click',clearPoints);
+
+function pointAt(x,y){
+  const r=cv.getBoundingClientRect();
+  const bx=(x-r.left)/(r.right-r.left);
+  const by=(y-r.top)/(r.bottom-r.top);
+  const y0=1-(H2()/cv.height);
+  for(let i=0;i<points.length;i++){
+    const sx=points[i].score;
+    const sy=points[i].label?1:0;
+    if(Math.abs(bx-sx)<0.04 && Math.abs(by-sy)<0.12)return i;
+  }
+  return -1;
+}
+let H2=()=>cv.height;
+
+cv.addEventListener('pointerdown',(e)=>{
+  const idx=pointAt(e.clientX,e.clientY);
+  if(idx>=0){dragIndex=idx;return;}
+  const r=cv.getBoundingClientRect();
+  const score=Math.round((e.clientX-r.left)/(r.right-r.left)*100)/100;
+  points.push({score,label:Math.random()>0.5?1:0});
+  draw();
+});
+window.addEventListener('pointermove',(e)=>{
+  if(dragIndex===null)return;
+  const r=cv.getBoundingClientRect();
+  const score=clamp((e.clientX-r.left)/(r.right-r.left),0,1);
+  points[dragIndex].score=score;
+  draw();
+});
+window.addEventListener('pointerup',()=>{dragIndex=null;});
+window.addEventListener('pointercancel',()=>{dragIndex=null;});
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+
+cv.addEventListener('click',(e)=>{
+  if(dragIndex!==null)return;
+  const idx=pointAt(e.clientX,e.clientY);
+  if(idx>=0){points[idx].label=1-points[idx].label;draw();return;}
+  const r=cv.getBoundingClientRect();
+  const score=Math.round((e.clientX-r.left)/(r.right-r.left)*100)/100;
+  points.push({score,label:Math.random()>0.5?1:0});
+  draw();
+});
+
+function explain(){
+  const t=parseFloat(tInp.value);
+  const r=rates(points,t);const a=auc(points);
+  resultEl.textContent='At threshold t='+t.toFixed(2)+': TPR (true-positive rate) = '+r.tpr.toFixed(2)+', FPR (false-alarm rate) = '+r.fpr.toFixed(2)+'. AUC = '+a.toFixed(3)+'. A higher threshold usually lowers both — you trade hits against false alarms.';
+  challengeEl.textContent='Challenge: Find a threshold with TPR ≥ 0.8 and FPR ≤ 0.2. Goal: meet both at once.';
+  whyEl.textContent='Why it matters: ROC and AUC help in medical tests, spam filters and credit checks to choose the right compromise between alarm and missed case.';
+}
+
+showPredBtn.addEventListener('click',()=>{
+  const sel=document.querySelector('input[name="pred"]:checked').value;
+  const t=parseFloat(tInp.value);
+  const r=rates(points,t);
+  const tLow=Math.max(0,t-0.2);
+  const rLow=rates(points,tLow);
+  const right = (sel==='yes' && r.fpr <= rLow.fpr) || (sel==='no' && r.fpr > rLow.fpr) || (sel==='same' && r.fpr===rLow.fpr);
+  explain();
+  resultEl.textContent='Prediction "'+sel+'": '+(right?'correct':'incorrect')+'. At t='+t.toFixed(2)+' FPR = '+r.fpr.toFixed(2)+' (at t='+tLow.toFixed(2)+': '+rLow.fpr.toFixed(2)+'). Higher threshold = fewer false alarms, but often fewer hits.';
+});
+draw();
+
+// ---------- Guided tour ----------
+const tourSteps=[
+  {target:'#t',text:'The threshold slider moves the operating point on the curve.'},
+  {target:'#cv',text:'Each dot is a prediction: color shows the true label, horizontal position shows the score.'},
+  {target:'#cv',text:'Drag a dot to change its score and watch the ROC curve, TPR, FPR and AUC update live.'},
+  {target:'#cv',text:'The curve plots TPR against FPR across all thresholds; AUC is the area beneath it.'}
+];
+let tourIndex=0;
+function showTourStep(){
+  document.querySelectorAll('.tour-target').forEach(el=>el.classList.remove('highlighted'));
+  tourCounterEl.textContent=(tourIndex+1)+' / '+tourSteps.length;
+  tourStepEl.textContent=tourSteps[tourIndex].text;
+  const el=document.querySelector(tourSteps[tourIndex].target);
+  if(el)el.classList.add('highlighted');
+  tourPrevBtn.disabled=tourIndex===0;
+  tourNextBtn.textContent=tourIndex===tourSteps.length-1?'Finish':'Next';
+}
+function startTour(){tourIndex=0;tourEl.classList.add('visible');showTourStep();}
+function nextStep(){if(tourIndex<tourSteps.length-1){tourIndex++;showTourStep();}else{endTour();}}
+function prevStep(){if(tourIndex>0){tourIndex--;showTourStep();}}
+function endTour(){tourEl.classList.remove('visible');document.querySelectorAll('.tour-target').forEach(el=>el.classList.remove('highlighted'));}
+
+btnStartTour.addEventListener('click',startTour);
+tourNextBtn.addEventListener('click',nextStep);
+tourPrevBtn.addEventListener('click',prevStep);
+tourSkipBtn.addEventListener('click',endTour);
+</script>
+</body>
+</html>
