@@ -210,5 +210,173 @@
       "byok"
     ],
     "purpose": "Multi-step research assistant that plans, searches your question and writes a structured report. Bring your own key."
+  },
+  {
+    "articleId": "tpl-math-solver-v2",
+    "app": "curve-lab/dist/tpl-math-solver-v2.html",
+    "title": "Math Solver v2",
+    "domain": "Math",
+    "tags": [
+      "math",
+      "education",
+      "bring-your-own-key"
+    ],
+    "purpose": "Exact arithmetic and algebra: the code computes, the model explains the steps. Bring your own key."
+  },
+  {
+    "articleId": "tpl-quiz-flashcards",
+    "app": "curve-lab/dist/tpl-quiz-flashcards.html",
+    "title": "Quiz and Flashcards",
+    "domain": "Learning",
+    "tags": [
+      "learning",
+      "quiz",
+      "flashcards"
+    ],
+    "purpose": "Turn study text into flashcards and a quiz with spaced repetition. Bring your own key."
+  },
+  {
+    "articleId": "tpl-cover-letter-cv",
+    "app": "curve-lab/dist/tpl-cover-letter-cv.html",
+    "title": "Cover Letter and CV Builder",
+    "domain": "Career",
+    "tags": [
+      "career",
+      "cover-letter",
+      "cv"
+    ],
+    "purpose": "Keyword match against a job ad, then a cover letter and CV bullets from your real facts."
+  },
+  {
+    "articleId": "tpl-email-text-polisher",
+    "app": "curve-lab/dist/tpl-email-text-polisher.html",
+    "title": "Email and Text Polisher",
+    "domain": "Writing",
+    "tags": [
+      "writing",
+      "email",
+      "tone"
+    ],
+    "purpose": "Rewrite text in a formal, friendly or firm tone, with readability stats and a change view."
+  },
+  {
+    "articleId": "tpl-social-post-series",
+    "app": "curve-lab/dist/tpl-social-post-series.html",
+    "title": "Social Post Series",
+    "domain": "Marketing",
+    "tags": [
+      "social",
+      "marketing",
+      "content"
+    ],
+    "purpose": "Turn one topic into a series of LinkedIn or X posts with platform limits enforced in code."
+  },
+  {
+    "articleId": "tpl-meeting-transcriber-protocol",
+    "app": "curve-lab/dist/tpl-meeting-transcriber-protocol.html",
+    "title": "Meeting Transcriber and Protocol Chat",
+    "domain": "Productivity",
+    "tags": [
+      "meetings",
+      "protocol",
+      "summary"
+    ],
+    "purpose": "Clean a meeting transcript, extract decisions and actions, then ask questions about it."
+  },
+  {
+    "articleId": "tpl-ecommerce-chat",
+    "app": "curve-lab/dist/tpl-ecommerce-chat.html",
+    "title": "E-Commerce Shop Chat",
+    "domain": "Business",
+    "tags": [
+      "ecommerce",
+      "chat",
+      "support"
+    ],
+    "purpose": "Shop chat widget: prices and stock from your product list, policy answers with sources."
+  },
+  {
+    "articleId": "tpl-chat-setter-test",
+    "app": "curve-lab/dist/tpl-chat-setter-test.html",
+    "title": "Chat Setter (WhatsApp and SMS), test mode",
+    "domain": "Sales",
+    "tags": [
+      "sales",
+      "leads",
+      "test-mode"
+    ],
+    "purpose": "Lead qualification chat with consent, opt-out and quiet-hours checks. Test mode only, nothing is sent."
+  },
+  {
+    "articleId": "tpl-call-setter-test",
+    "app": "curve-lab/dist/tpl-call-setter-test.html",
+    "title": "Call Setter, test mode",
+    "domain": "Sales",
+    "tags": [
+      "sales",
+      "calls",
+      "test-mode"
+    ],
+    "purpose": "Call script builder and call simulator with consent, DNC and call-window checks. Test mode only."
+  },
+  {
+    "articleId": "tpl-review-replies",
+    "app": "curve-lab/dist/tpl-review-replies.html",
+    "title": "Review Reply Generator",
+    "domain": "Business",
+    "tags": [
+      "reviews",
+      "ecommerce",
+      "replies"
+    ],
+    "purpose": "Replies to customer reviews, strategy chosen by rating in code, with an urgent flag for negative ones."
+  },
+  {
+    "articleId": "tpl-quote-invoice-calculator",
+    "app": "curve-lab/dist/tpl-quote-invoice-calculator.html",
+    "title": "Quote and Invoice Calculator",
+    "domain": "Business",
+    "tags": [
+      "invoice",
+      "freelance",
+      "vat"
+    ],
+    "purpose": "Quotes and invoices with VAT, discount and cent-exact totals computed in code. The model only writes text."
+  },
+  {
+    "articleId": "tpl-interview-trainer",
+    "app": "curve-lab/dist/tpl-interview-trainer.html",
+    "title": "Job Interview Trainer",
+    "domain": "Career",
+    "tags": [
+      "career",
+      "interview",
+      "practice"
+    ],
+    "purpose": "Mock interviews with one question at a time and a fixed scoring rubric."
+  },
+  {
+    "articleId": "course-batch-prozessor",
+    "app": "curve-lab/dist/course-batch-prozessor.html",
+    "title": "Batch Processor (Mistral streaming)",
+    "domain": "Tools",
+    "tags": [
+      "batch",
+      "mistral",
+      "course"
+    ],
+    "purpose": "Course tool: batch prompts with Mistral streaming. Bring your own Mistral key."
+  },
+  {
+    "articleId": "course-neural-calculus",
+    "app": "curve-lab/dist/course-neural-calculus.html",
+    "title": "Neural Calculus (Nemotron)",
+    "domain": "Tools",
+    "tags": [
+      "nemotron",
+      "course",
+      "calculus"
+    ],
+    "purpose": "Course tool: calculus and neural network explainer on Nemotron. Bring your own NVIDIA key, stored in your browser only."
   }
 ]
