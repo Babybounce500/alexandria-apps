@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Browser-based music tools: a two-deck DJ pult and an eight-track studio.">
+  <title>Music Apps · Alexandria apps</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1320;--deep:#070d15;--panel:#111c2e;--panel-high:#192840;--line:#2a3d5c;--text:#dfeaff;--muted:#a3bbd9;--accent:#4fe3d0;--green:#8be04e;--focus:#4fe3d0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+    @media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f2f6fb;--deep:#e4ebf5;--panel:#fff;--panel-high:#e8eff8;--line:#b9c7dc;--text:#132036;--muted:#46566f;--accent:#00756a;--green:#3f7d00;--focus:#005c53}}
+    *{box-sizing:border-box}body{margin:0;min-width:320px;background:var(--bg);color:var(--text)}
+    a{color:var(--accent);text-underline-offset:.2em}:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+    .wrap{width:min(1040px,calc(100% - 2rem));margin:auto}.top{border-bottom:1px solid var(--line);background:var(--deep)}
+    .top-in{display:flex;align-items:center;justify-content:space-between;min-height:64px;gap:1rem}
+    .brand{color:var(--text);font-weight:700;letter-spacing:.035em;text-decoration:none;text-transform:uppercase}.brand b{color:var(--accent)}
+    header.main{padding:clamp(2rem,7vw,5rem) 0 2rem}.eyebrow{color:var(--accent);font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+    h1{margin:.4rem 0;color:var(--accent);font-size:clamp(2.2rem,7vw,4.5rem);line-height:1.05;letter-spacing:-.025em}header.main p{max-width:65ch;color:var(--muted)}
+    .entry-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:1rem;padding:0 0 3rem;margin:0;list-style:none}
+    .entry{display:flex;flex-direction:column;overflow:hidden;padding:0;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,color-mix(in srgb,var(--panel-high) 20%,var(--panel)),var(--panel) 44%);box-shadow:0 12px 32px color-mix(in srgb,var(--deep) 30%,transparent);transition:border-color .18s ease,transform .18s ease}
+    .entry:hover{transform:translateY(-2px);border-color:var(--accent)}
+    .thumb{display:block;border-bottom:1px solid var(--line);background:#070d15}.thumb img{display:block;width:100%;height:auto;aspect-ratio:16/10}
+    .info{flex:1;padding:.9rem 1rem .4rem}.entry h2{margin:.15rem 0 .35rem;font-size:1.15rem}.entry h2 a{text-decoration:none;color:var(--text)}.entry p{margin:.2rem 0;color:var(--muted)}
+    .micro{font-size:.68rem!important;font-weight:800;letter-spacing:.12em;color:var(--green)!important;text-transform:uppercase}
+    .open{margin:.4rem 1rem 1rem;text-align:center;padding:.6rem .8rem;border:1px solid var(--accent);border-radius:9px;text-decoration:none;font-weight:700;transition:background-color .18s ease,color .18s ease}.open:hover{background:var(--accent);color:var(--deep)}
+    footer{padding:1rem 0 2rem;border-top:1px solid var(--line);color:var(--muted);font-size:.8rem}footer p{margin:.3rem 0}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition-duration:.01ms!important}}
+  </style>
+</head>
+<body>
+  <div class="top"><div class="wrap top-in"><a class="brand" href="../"><b>A</b> Alexandria apps</a><a href="../">All apps</a></div></div>
+  <main class="wrap">
+    <header class="main"><p class="eyebrow">Music tools · browser-only</p><h1>Music Apps</h1><p>Two browser tools for mixing and arranging. Audio stays on your machine; nothing is uploaded.</p></header>
+    <ul class="entry-list">
+      <li class="entry">
+        <a class="thumb" href="DJ-Pult.html" tabindex="-1" aria-hidden="true"><img src="thumbs/dj-pult.webp" width="960" height="600" loading="lazy" alt=""></a>
+        <div class="info">
+          <p class="micro">DJ</p>
+          <h2><a href="DJ-Pult.html">DJ-Pult</a></h2>
+          <p>Two decks with crossfader, tempo change without pitch shift (SoundTouchJS), waveform view, BPM and key analysis (Essentia.js), and WAV recording.</p>
+        </div>
+        <a class="open" href="DJ-Pult.html" aria-label="Open DJ-Pult">Open DJ-Pult</a>
+      </li>
+      <li class="entry">
+        <a class="thumb" href="Studio.html" tabindex="-1" aria-hidden="true"><img src="thumbs/dj-studio.webp" width="960" height="600" loading="lazy" alt=""></a>
+        <div class="info">
+          <p class="micro">Studio</p>
+          <h2><a href="Studio.html">DJ-Studio</a></h2>
+          <p>Eight-track browser studio: drop in audio files, per-track levels, EQ, role-based balancing, tempo and key matching, sidechain ducking, and WAV export.</p>
+        </div>
+        <a class="open" href="Studio.html" aria-label="Open DJ-Studio">Open DJ-Studio</a>
+      </li>
+    </ul>
+  </main>
+  <footer><div class="wrap"><p>Code: Apache-2.0 (see repository LICENSE).</p><p>Sound generation and mixing are experimental; check results by ear before use.</p></div></footer>
+</body>
+</html>

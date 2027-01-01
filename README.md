@@ -8,6 +8,10 @@ Nine standalone, interactive learning apps for the public English Alexandria enc
 
 - [Apollonian Gasket](https://babybounce500.github.io/alexandria-apps/curve-lab/dist/shapes-curves-and-tilings-apollonian-gasket.html)
 
+## Music apps
+
+Two browser-only music tools live in [`music-apps/`](https://babybounce500.github.io/alexandria-apps/music-apps/): [DJ-Pult](https://babybounce500.github.io/alexandria-apps/music-apps/DJ-Pult.html) (two decks, tempo and key tools, WAV recording) and [DJ-Studio](https://babybounce500.github.io/alexandria-apps/music-apps/Studio.html) (eight-track studio with levels, EQ, tempo/key matching, ducking and WAV export). They are standalone pages and are not part of the Alexandria article gallery.
+
 ## Build and test
 
 ```sh
